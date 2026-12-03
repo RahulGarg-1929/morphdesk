@@ -1,0 +1,89 @@
+"use client";
+
+import type { ReactNode } from "react";
+import type { LayoutPlan } from "@/lib/schema";
+import { STAGE_VIEWS } from "./archetypes";
+import { NAV_VIEWS } from "./nav";
+import { ComponentHost } from "./ComponentHost";
+
+/**
+ * The frame every plan renders into. It owns the three things that must never
+ * vary with the layout: the skip link, the landmarks, and the announcement
+ * region that tells a screen-reader user what just changed.
+ */
+export function Shell({
+  plan,
+  activeStage,
+  onStage,
+  announcement,
+  header,
+  footer,
+}: {
+  plan: LayoutPlan;
+  activeStage: number;
+  onStage: (index: number) => void;
+  announcement: string;
+  header: ReactNode;
+  footer?: ReactNode;
+}) {
+  const StageView = STAGE_VIEWS[plan.archetype];
+  const Nav = NAV_VIEWS[plan.nav];
+  const showsAllStages = plan.archetype === "dashboard" || plan.archetype === "linear-compact";
+  const visible = showsAllStages ? plan.stages : [plan.stages[Math.min(activeStage, plan.stages.length - 1)]];
+
+  return (
+    <div
+      data-density={plan.density}
+      data-contrast={plan.a11y.contrast === "high" ? "high" : undefined}
+      data-motion={plan.a11y.motion === "reduced" ? "reduced" : undefined}
+      data-archetype={plan.archetype}
+      data-plan={plan.id}
+      className="flex min-h-full flex-col"
+    >
+      <a href="#morph-main" className="mdk-skip-link">
+        Skip to content
+      </a>
+
+      {/* Announcements are never visual-only: this is how a morph is heard. */}
+      <p aria-live="polite" role="status" className="mdk-visually-hidden">
+        {announcement}
+      </p>
+
+      <header
+        className="border-b"
+        style={{ background: "var(--surface-1)", borderColor: "var(--border)", padding: "var(--pad)" }}
+      >
+        {header}
+      </header>
+
+      <div
+        className="mx-auto flex w-full max-w-7xl flex-1 flex-col"
+        style={{ padding: "var(--pad)", gap: "var(--gap)" }}
+      >
+        {plan.nav !== "bottom-bar" ? <Nav plan={plan} activeStage={activeStage} onStage={onStage} /> : null}
+
+        <main id="morph-main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--gap) * 1.5)" }}>
+          {visible.map((stage) =>
+            stage ? <StageView key={stage.id} stage={stage} plan={plan} headingId={`${stage.id}-heading`} /> : null,
+          )}
+        </main>
+
+        {plan.globals.length > 0 ? (
+          <aside
+            aria-label="Always available"
+            className="grid"
+            style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}
+          >
+            {plan.globals.map((node) => (
+              <ComponentHost key={node.id} node={node} preferTables={plan.a11y.preferTables} />
+            ))}
+          </aside>
+        ) : null}
+
+        {footer}
+      </div>
+
+      {plan.nav === "bottom-bar" ? <Nav plan={plan} activeStage={activeStage} onStage={onStage} /> : null}
+    </div>
+  );
+}

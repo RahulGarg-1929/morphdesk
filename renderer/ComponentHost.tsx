@@ -1,0 +1,23 @@
+"use client";
+
+import type { ComponentRef } from "@/lib/schema";
+import { COMPONENTS } from "@/domains/payments-ops/registry";
+
+/**
+ * Renders one planned component. The planner decides density and emphasis;
+ * the component itself never inspects the viewport.
+ */
+export function ComponentHost({ node, preferTables }: { node: ComponentRef; preferTables: boolean }) {
+  const Component = COMPONENTS[node.id];
+  if (!Component) return null;
+  return (
+    <div
+      data-morph-host={node.id}
+      data-emphasis={node.emphasis}
+      className="min-w-0"
+      style={{ gridColumn: node.emphasis === "primary" ? "1 / -1" : undefined }}
+    >
+      <Component density={node.density} preferTables={preferTables} />
+    </div>
+  );
+}

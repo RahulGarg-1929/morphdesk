@@ -87,7 +87,8 @@ interface LayoutPlan {
   stages: { id: string; title: string; components: ComponentRef[]; context?: ComponentRef[] }[];
   globals: ComponentRef[];       // search, undo, why, simulate-context
   drawer: string[];              // components demoted but still reachable (nothing is silently deleted)
-  a11y: { minTargetPx: number; contrast: 'normal' | 'high'; motion: 'full' | 'reduced'; landmarks: string[] };
+  a11y: { minTargetPx: number; contrast: 'normal' | 'high'; motion: 'full' | 'reduced'; landmarks: string[];
+          preferTables: boolean };   // charts become tables (vision 2, or saveData)
   reasons: Reason[];
   inputs: { intent: IntentPlan; needs: FunctionalNeeds; ctxHash: string };
 }

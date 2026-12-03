@@ -16,6 +16,15 @@ const { chromium } = require("playwright");
 const AXE_PATH = require.resolve("axe-core/axe.min.js");
 const BASE = process.argv[2] ?? "http://localhost:3123";
 
+/** Console states worth scanning: each is a structurally different layout. */
+const CONSOLE_CASES = [
+  { name: "console · overview (dashboard)", chip: "Show me everything", viewport: { width: 1440, height: 900 }, dark: false },
+  { name: "console · investigate (split)", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: false },
+  { name: "console · investigate (dark)", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: true },
+  { name: "console · phone (focus flow)", chip: "Investigate today's failed transactions", viewport: { width: 390, height: 844 }, dark: false },
+  { name: "console · dispute", chip: "Respond to a dispute", viewport: { width: 1280, height: 900 }, dark: false },
+];
+
 const CASES = [
   { name: "compact / light", density: "compact", contrast: false, dark: false },
   { name: "comfortable / light", density: "comfortable", contrast: false, dark: false },
@@ -66,6 +75,44 @@ for (const testCase of CASES) {
   }
 
   await page.screenshot({ path: `tests/a11y/shot-${testCase.density}${testCase.contrast ? "-hc" : ""}${testCase.dark ? "-dark" : ""}.png`, fullPage: false });
+  await context.close();
+}
+
+// --- Console: the real product surface, one scan per archetype.
+for (const testCase of CONSOLE_CASES) {
+  const context = await browser.newContext({
+    colorScheme: testCase.dark ? "dark" : "light",
+    viewport: testCase.viewport,
+  });
+  const page = await context.newPage();
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: testCase.chip, exact: true }).click();
+  await page.waitForTimeout(700);
+
+  await page.addScriptTag({ path: AXE_PATH });
+  const results = await page.evaluate(async () =>
+    // @ts-expect-error axe is injected above
+    await window.axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
+    }),
+  );
+  const violations = results.violations.filter((v) => v.impact !== "minor" || v.id === "color-contrast");
+  const archetype = await page.getAttribute("[data-archetype]", "data-archetype");
+  if (violations.length === 0) {
+    console.log(`PASS  ${testCase.name}  [${archetype}]  (${results.passes.length} checks passed)`);
+  } else {
+    failures += violations.length;
+    console.log(`FAIL  ${testCase.name}  [${archetype}]`);
+    for (const v of violations) {
+      console.log(`      [${v.impact}] ${v.id}: ${v.help}`);
+      for (const node of v.nodes.slice(0, 3)) {
+        console.log(`        ${node.target.join(" ")}`);
+        if (node.failureSummary) console.log(`        ${node.failureSummary.replace(/\n/g, " ")}`);
+      }
+    }
+  }
   await context.close();
 }
 

@@ -61,7 +61,7 @@ const plan: LayoutPlan = {
   ],
   globals: [],
   drawer: ["volume-trend"],
-  a11y: { minTargetPx: 24, contrast: "normal", motion: "full", landmarks: ["main", "nav"] },
+  a11y: { minTargetPx: 24, contrast: "normal", motion: "full", landmarks: ["main", "nav"], preferTables: false },
   reasons: [{ code: "ARCH_SPLIT", subject: "plan", message: "Wide screen and a flow intent: split view." }],
   inputs: { intent: intent as LayoutPlan["inputs"]["intent"], needs: needs as LayoutPlan["inputs"]["needs"], ctxHash: "h1" },
 };

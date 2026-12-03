@@ -33,6 +33,8 @@ export const LayoutPlanSchema = z.object({
     contrast: z.enum(["normal", "high"]),
     motion: z.enum(["full", "reduced"]),
     landmarks: z.array(z.string()),
+    /** Charts render as data tables instead (high zoom, or data saver). */
+    preferTables: z.boolean(),
   }),
   reasons: z.array(ReasonSchema),
   inputs: z.object({

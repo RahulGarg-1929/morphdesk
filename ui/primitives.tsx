@@ -29,8 +29,12 @@ export function Panel({
   morphKey?: string;
 }) {
   const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
+  // role="group", not a <section> landmark: a panel groups related controls but
+  // is not a place to navigate to. Landmarks stay few and meaningful, and two
+  // panels can never collide by sharing a name.
   return (
-    <section
+    <div
+      role="group"
       className="mdk-panel flex min-w-0 flex-col rounded-[var(--radius)] border bg-[var(--surface-1)]"
       style={{ borderColor: "var(--border)", gap: "var(--gap)", padding: "var(--pad)" }}
       data-morph-key={morphKey}
@@ -52,7 +56,7 @@ export function Panel({
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
       {children}
-    </section>
+    </div>
   );
 }
 
@@ -202,7 +206,9 @@ export function DataTable<T>({
     );
   }
   return (
-    <div className="min-w-0 overflow-x-auto">
+    // A horizontally scrollable region is focusable so it can be scrolled by
+    // keyboard; naming it means that stop is announced rather than silent.
+    <div className="min-w-0 overflow-x-auto" tabIndex={0} role="group" aria-label={caption}>
       <table className="w-full border-collapse" style={{ fontSize: "var(--fs-small)" }}>
         <caption className="mdk-visually-hidden">{caption}</caption>
         <thead>
