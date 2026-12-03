@@ -59,13 +59,15 @@ AGENTS.md CLAUDE.md ARCHITECTURE.md TASKS.md SUBMISSION.md README.md
 8. Cut order if behind: S* → T12 (rage-click only) → T14 to 4 metrics → T16 extras. Never cut T05–T11, T13, T15, T17–T19.
 
 ## 9. Status board (update every session)
-- Phase: **Day 1 build** (scaffold + schemas done)
-- Last completed task: **T02 Schemas** (T01 code done; deploy/CI pending owner)
-- Next task: **T03 Synthetic data + API**, then T04 components
+- Phase: **Day 1 build** (scaffold, schemas, data layer done)
+- Last completed task: **T03 Synthetic data + API** (T01 deploy/CI pending owner)
+- Next task: **T04 Payments-ops components**, then T05 renderer, T06 intents + planner v0
 - Live URL: — (owner: connect Vercel) · Repo URL: — (owner: push to public GitHub)
 - Blockers / open questions: confirm exact submission cutoff time and form fields on the Submit page; choose LLM provider (any structured-output model; must work with key unset).
 
 ## 10. Handoff log (newest first)
+- 2026-12-03 23:40 IST — Claude: T03 done. `domains/payments-ops/data/{types,seed,query}.ts` + `GET /api/data/[resource]` (transactions, events, settlements, disputes, alerts; params status, gateway, bin, from, txId, severity, limit<=500). Seeded PRNG, `generateData(seed, now)` is pure; route rebuilds hourly. Built-in demo incident: NovaPay timeouts on BIN 524891 in the last 4h (critical alert al_001); settlements ~1/6 mismatched. NOTE: "today" filters use the UTC date (`from=YYYY-MM-DD`); client should pass local midnight ISO if IST-correct "today" matters. 17 tests pass; API smoke-tested on a prod build. Next: T04.
+- 2026-12-03 15:45 IST — Claude: Next dev server auto-writes its own AGENTS.md; disabled via `agentRules: false` + `experimental.agentUpgrade: false` in next.config.ts. Pinned `eslint@^9` (eslint-config-next 16.5 plugins do not support 10). Typecheck/lint/test/build pass.
 - 2026-12-03 14:25 IST — Claude (claude.ai chat): T01 code + T02 done. Next.js 16 + React 19, Tailwind 4, zod 4, zustand 5, Vitest 5 (needed `@types/node@^22`). Removed Google Fonts (sandbox can't fetch them; system font stack instead). `lib/schema/*` implements ARCHITECTURE §4 (zod 4 `z.partialRecord` for per-intent relevance). 7 schema tests pass. `.gitignore` allows `.env.example`. Not done: GitHub push, Vercel connect, Prettier. Next: T03.
 - 2026-12-03 — Claude (claude.ai chat): chose WD-02, domain payments-ops; wrote AGENTS.md, CLAUDE.md, ARCHITECTURE.md, TASKS.md, SUBMISSION.md. No code written. Next: T01.
 
