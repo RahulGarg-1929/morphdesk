@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# a11y screenshots are artefacts, not source
+tests/a11y/shot-*.png

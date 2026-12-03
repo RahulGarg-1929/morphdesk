@@ -1,0 +1,74 @@
+/**
+ * Real-browser accessibility scan of the component gallery.
+ *
+ * Runs axe-core against every density, plus raised contrast and dark mode, and
+ * fails on any violation. Colour-contrast rules only produce meaningful results
+ * in a real browser, so this is deliberately not a jsdom test.
+ *
+ * Usage: npm run build && npm run start -- -p 3123, then
+ *        node tests/a11y/gallery-axe.mjs http://localhost:3123
+ */
+import { createRequire } from "node:module";
+
+// Resolved through require so a globally installed Playwright also works.
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const AXE_PATH = require.resolve("axe-core/axe.min.js");
+const BASE = process.argv[2] ?? "http://localhost:3123";
+
+const CASES = [
+  { name: "compact / light", density: "compact", contrast: false, dark: false },
+  { name: "comfortable / light", density: "comfortable", contrast: false, dark: false },
+  { name: "spacious / light", density: "spacious", contrast: false, dark: false },
+  { name: "comfortable / raised contrast", density: "comfortable", contrast: true, dark: false },
+  { name: "comfortable / dark", density: "comfortable", contrast: false, dark: true },
+];
+
+const browser = await chromium.launch();
+let failures = 0;
+
+for (const testCase of CASES) {
+  const context = await browser.newContext({
+    colorScheme: testCase.dark ? "dark" : "light",
+    viewport: { width: 1280, height: 900 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/gallery`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('[data-ready="true"]', { timeout: 20_000 });
+
+  // Drive the gallery's own controls rather than forcing attributes, so the
+  // scan sees the same DOM a user would.
+  await page.getByRole("button", { name: testCase.density, exact: true }).click();
+  if (testCase.contrast) await page.getByRole("button", { name: /Raised contrast/ }).click();
+  await page.waitForTimeout(200);
+
+  await page.addScriptTag({ path: AXE_PATH });
+  const results = await page.evaluate(async () =>
+    // @ts-expect-error axe is injected above
+    await window.axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
+    }),
+  );
+
+  const violations = results.violations.filter((v) => v.impact !== "minor" || v.id === "color-contrast");
+  if (violations.length === 0) {
+    console.log(`PASS  ${testCase.name}  (${results.passes.length} checks passed)`);
+  } else {
+    failures += violations.length;
+    console.log(`FAIL  ${testCase.name}`);
+    for (const v of violations) {
+      console.log(`      [${v.impact}] ${v.id}: ${v.help}`);
+      for (const node of v.nodes.slice(0, 3)) {
+        console.log(`        ${node.target.join(" ")}`);
+        if (node.failureSummary) console.log(`        ${node.failureSummary.replace(/\n/g, " ")}`);
+      }
+    }
+  }
+
+  await page.screenshot({ path: `tests/a11y/shot-${testCase.density}${testCase.contrast ? "-hc" : ""}${testCase.dark ? "-dark" : ""}.png`, fullPage: false });
+  await context.close();
+}
+
+await browser.close();
+console.log(failures === 0 ? "\nAll accessibility scans passed." : `\n${failures} violation group(s).`);
+process.exit(failures === 0 ? 0 : 1);

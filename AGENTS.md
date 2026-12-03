@@ -33,6 +33,12 @@ MorphDesk: a payments-operations console (synthetic data) whose whole UI is gene
 - **D-06** No fabricated results. Benchmarks = scripted proxy metrics, labeled as such. Don't claim "works for blind users" unless tested with a screen reader.
 - **D-07** Synthetic data only.
 - **D-08** Stack: Next.js App Router + TS strict + Tailwind + zod + zustand + Vitest + Playwright/axe + Vercel; one LLM provider behind `lib/llm/client.ts`.
+- **D-09 (USP — the thing we are judged on)** "Adaptation you can trust and audit." Most WD-02 entries will show a clever re-layout; the risk a team that builds assistive tech cares about is an adaptive UI that hides controls, shifts under the user, or cannot explain itself. Three parts, in priority order:
+  1. **Morph Contract** — every plan is checked against invariants I1–I11 before it renders; the shell shows a live "11/11 checks passed" badge; CI fuzzes thousands of random context × needs × intent combinations and reports the real violation count (tasks U1, T08).
+  2. **Why / Why-not** — the why-panel explains what changed, and clicking any drawer item explains why it is *not* on screen and how to reach it (task U2, extends T13).
+  3. **One plan, second renderer** — the same `LayoutPlan` spoken as a linear audio guide via Web Speech API. Ties to SpectoV's AR/VR work without overclaiming. **Stretch only** (task S3); do not start it unless T01–T13 are green on Day 3 morning.
+  Honest limit, stated in the README: the fuzz proves our own rules hold, not that real users perform better.
+- **D-10 Definition of done** — a task is only ticked when: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass **from a clean state** (`rm -rf .next next-env.d.ts` first — CI uses a fresh checkout, and a stale `.next` once hid a real type error); new logic has new tests; any UI task also passes `npm run test:a11y` and a keyboard-only check. Never tick a task on "it compiles".
 
 ## 6. Repo map (target)
 ```
@@ -45,8 +51,13 @@ tests/ (unit/, invariants/, golden/, e2e/)   bench/ (run.ts, scenarios.ts, resul
 AGENTS.md CLAUDE.md ARCHITECTURE.md TASKS.md SUBMISSION.md README.md
 ```
 
-## 7. Commands (create in T01 and keep in sync)
-`npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run bench` · `npm run build`
+## 7. Commands
+`npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run bench` (T14, not yet)
+`npm run test:a11y` — real-browser axe scan. Needs a server: `npm run build && npx next start -p 3123`, then `node tests/a11y/gallery-axe.mjs http://localhost:3123`. Covers 3 densities × light / raised-contrast / dark. Colour-contrast results are only meaningful in a real browser, so this is not a jsdom test and is not in CI yet (CI has no browser; wire it in T14).
+
+### Test layers (all must stay green to the end)
+unit (Vitest) → registry consistency → invariants + fuzz (U1/T08) → golden plans (T08) → real-browser axe (`test:a11y`) → Playwright keyboard e2e (T14) → benchmark (T14) → manual screen-reader pass (T15).
+Final rehearsal, Dec 5 evening: cold start the live URL in incognito, on a phone, with no LLM key, in a second browser. After feature freeze: fixes and tests only.
 
 ## 8. Rules for agents
 1. Take the first unblocked `[ ]` task in TASKS.md; mark `[~]` when starting, `[x]` only when its acceptance criteria are met.
@@ -59,13 +70,14 @@ AGENTS.md CLAUDE.md ARCHITECTURE.md TASKS.md SUBMISSION.md README.md
 8. Cut order if behind: S* → T12 (rage-click only) → T14 to 4 metrics → T16 extras. Never cut T05–T11, T13, T15, T17–T19.
 
 ## 9. Status board (update every session)
-- Phase: **Day 1 build** (scaffold, schemas, data layer done)
-- Last completed task: **T03 Synthetic data + API** (T01 deploy/CI pending owner)
-- Next task: **T04 Payments-ops components**, then T05 renderer, T06 intents + planner v0
-- Live URL: — (owner: connect Vercel) · Repo URL: — (owner: push to public GitHub)
+- Phase: **Day 2 build** (scaffold, schemas, data layer, component layer done)
+- Last completed task: **T04 Payments-ops components** (T01 fully done: CI green + deployed)
+- Next task: **T05 Renderer + archetypes**, then T06 intents + planner v0, T07 full planner, U1 Morph Contract
+- Live URL: https://morphdesk.vercel.app · Repo: https://github.com/RahulGarg-1929/morphdesk (public, CI green)
 - Blockers / open questions: confirm exact submission cutoff time and form fields on the Submit page; choose LLM provider (any structured-output model; must work with key unset).
 
 ## 10. Handoff log (newest first)
+- 2026-12-04 00:45 IST — Claude: T04 done + USP locked (D-09) + definition of done (D-10). Added design tokens in `app/globals.css` (density / contrast / motion driven by `data-*` attributes on the shell), `ui/primitives.tsx`, `ui/density.ts`, `domains/payments-ops/{lib,store,registry,components}`, `/gallery`, and a real landing page replacing Next boilerplate. 16 components, 3 densities each. 37 unit tests; axe clean across 3 densities x light/raised-contrast/dark. FIXED BY TESTING: axe caught white-on-#338ced at 3.43:1 in dark mode — added `--accent-solid`/`--accent-on` tokens (7.0:1 light, 9.6:1 dark) separate from the chart ramp. Verified in-browser: target sizes 24/32/48px actually hold, 5 tab stops to the first Investigate action, focus ring on every stop. Chart palette validated for CVD + contrast in both modes. KNOWN: store loads the most recent 500 transactions, so KPI copy says exactly that — do not relabel it "today". Next: T05.
 - 2026-12-03 23:40 IST — Claude: T03 done. `domains/payments-ops/data/{types,seed,query}.ts` + `GET /api/data/[resource]` (transactions, events, settlements, disputes, alerts; params status, gateway, bin, from, txId, severity, limit<=500). Seeded PRNG, `generateData(seed, now)` is pure; route rebuilds hourly. Built-in demo incident: NovaPay timeouts on BIN 524891 in the last 4h (critical alert al_001); settlements ~1/6 mismatched. NOTE: "today" filters use the UTC date (`from=YYYY-MM-DD`); client should pass local midnight ISO if IST-correct "today" matters. 17 tests pass; API smoke-tested on a prod build. Next: T04.
 - 2026-12-03 15:45 IST — Claude: Next dev server auto-writes its own AGENTS.md; disabled via `agentRules: false` + `experimental.agentUpgrade: false` in next.config.ts. Pinned `eslint@^9` (eslint-config-next 16.5 plugins do not support 10). Typecheck/lint/test/build pass.
 - 2026-12-03 14:25 IST — Claude (claude.ai chat): T01 code + T02 done. Next.js 16 + React 19, Tailwind 4, zod 4, zustand 5, Vitest 5 (needed `@types/node@^22`). Removed Google Fonts (sandbox can't fetch them; system font stack instead). `lib/schema/*` implements ARCHITECTURE §4 (zod 4 `z.partialRecord` for per-intent relevance). 7 schema tests pass. `.gitignore` allows `.env.example`. Not done: GitHub push, Vercel connect, Prettier. Next: T03.

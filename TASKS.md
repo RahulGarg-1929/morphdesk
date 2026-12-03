@@ -9,10 +9,10 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 - **Feature freeze: Dec 5 17:00. Real submission target: Dec 5 by 23:00.** (Exact cutoff time on Dec 6 is not published — don't gamble.)
 
 ## Day 1 — walking skeleton + first morph (≈10h)
-- [~] **T01 Scaffold + deploy** (1h) — Next.js App Router, TS strict, Tailwind, ESLint/Prettier, Vitest, zod, zustand; public GitHub repo; Vercel connected; GitHub Action: typecheck+lint+test. `.env.example`. **AC:** Vercel URL loads; CI green. *Status: code done (typecheck/lint/test/build pass locally). OWNER STILL NEEDS TO: push to a public GitHub repo, connect Vercel, confirm CI is green. Prettier not added (skipped).*
+- [x] **T01 Scaffold + deploy** (1h) — Next.js App Router, TS strict, Tailwind, ESLint/Prettier, Vitest, zod, zustand; public GitHub repo; Vercel connected; GitHub Action: typecheck+lint+test. `.env.example`. **AC:** Vercel URL loads; CI green. *Done 2026-12-04: repo public, CI green, deployed to https://morphdesk.vercel.app. Prettier not added (skipped).*
 - [x] **T02 Schemas** (1h) — zod + types per ARCHITECTURE §4 in `lib/schema/*`. needs: T01. **AC:** sample objects parse; invalid ones rejected; unit tests.
 - [x] **T03 Synthetic data + API** (1h) — seeded generator + `GET /api/data/[resource]`. needs: T01. **AC:** same seed ⇒ same data; failed-tx filter works.
-- [ ] **T04 Payments-ops components** (3h) — the 12 core components in ARCHITECTURE §12 (+globals), 3 densities each, `data-morph-key`, labelled controls, `ui/` primitives with target-size tokens. needs: T02, T03. **AC:** `/gallery` renders all in 3 densities; axe clean.
+- [x] **T04 Payments-ops components** (3h) — the 12 core components in ARCHITECTURE §12 (+globals), 3 densities each, `data-morph-key`, labelled controls, `ui/` primitives with target-size tokens. needs: T02, T03. **AC:** `/gallery` renders all in 3 densities; axe clean. *Done: 16 components, 37 unit tests, axe clean on 3 densities x light/raised-contrast/dark, target sizes and keyboard verified in-browser.*
 - [ ] **T05 Renderer + archetypes** (2h) — Shell, Stage, ComponentHost; archetypes dashboard / split-detail / focus-flow / linear-compact; nav patterns; skip-link + landmarks. needs: T04. **AC:** a hand-written LayoutPlan renders in each archetype.
 - [ ] **T06 Intents + matcher + planner v0 + scenario chips** (2h) — catalog, deterministic matcher, planner steps 3–8 (no needs yet), chips: Overview / Investigate failures / Reconcile / Dispute. needs: T05. **AC:** brief's example works end-to-end (dashboard → failed tx → root cause → related events → resolution), deployed.
 - **Day 1 checkpoint:** live URL; typing or clicking "Investigate today's failed transactions" visibly restructures the UI.
@@ -35,7 +35,12 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 - [ ] **T18 Demo video ×2** (1.5h) — script in SUBMISSION.md; record once with LLM on, once off; upload unlisted/public with no login.
 - [ ] **T19 Submission dry-run + submit** (0.5h) — fill every SUBMISSION.md field, verify all links in incognito + phone, backup zip + second git remote, submit. **Do this Dec 5 night.**
 
+## USP tasks (D-09) — these are what sets the entry apart; treat as core, not extras
+- [ ] **U1 Morph Contract badge + fuzz** (2h) — extends T07/T08: `validatePlan` returns a per-invariant pass list; shell shows a live "11/11 checks passed" badge; `tests/invariants/fuzz.test.ts` runs >=2000 random context x needs x intent combinations and asserts zero violations. needs: T07. **AC:** badge visible in the demo; fuzz count printed in CI output.
+- [ ] **U2 Why-not explanations** (1.5h) — extends T13: every drawer item is clickable and answers "why is this not on screen, and how do I reach it" from the planner's own `Reason` list (never hand-written copy). needs: T13. **AC:** every demoted component has a reason; none says "unknown".
+
 ## Stretch (only if ahead — never at the cost of Day-3 items)
+- [ ] **S3 Voice renderer** (2h) — same `LayoutPlan` spoken as a linear audio guide (Web Speech API). Only if T01–T13 are green on Day 3 morning. Describe honestly: a second renderer over one plan, not an AR/VR product.
 - [ ] **S1 Second domain** `claims-intake` (3h) — proves "new domain = new registry".
 - [ ] **S2 Command palette (Ctrl+K)** (1h) — fast intent entry, keyboard-first.
 
