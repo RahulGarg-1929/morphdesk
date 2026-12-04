@@ -5,6 +5,8 @@ import { REGISTRY } from "@/domains/payments-ops/registry";
 import { usePayments } from "@/domains/payments-ops/store";
 import { ComponentHost } from "@/renderer/ComponentHost";
 
+const FULL_WIDTH = new Set(["kpi-strip", "failed-tx-table"]);
+
 /**
  * The benchmark baseline: a conventional ops dashboard built from exactly the
  * same components, primitives and data as MorphDesk, with every panel on one
@@ -50,10 +52,17 @@ export default function BaselinePage() {
           id="baseline-main"
           tabIndex={-1}
           className="grid"
-          style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))" }}
+          style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))", gridAutoFlow: "dense" }}
         >
           {panels.map((s) => (
-            <ComponentHost key={s.id} node={{ id: s.id, density: "comfortable", emphasis: "normal" }} preferTables={false} />
+            <ComponentHost
+              key={s.id}
+              // Full width for the two panels a real team would give it to; in a
+              // third of the page they overflow, which would make the baseline
+              // look worse than a fair one.
+              node={{ id: s.id, density: "comfortable", emphasis: FULL_WIDTH.has(s.id) ? "primary" : "normal" }}
+              preferTables={false}
+            />
           ))}
         </main>
       </div>

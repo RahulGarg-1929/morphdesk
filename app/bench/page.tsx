@@ -193,9 +193,11 @@ export default function BenchPage() {
             How to read this
           </h2>
           <p className="mt-1" style={{ fontSize: "var(--fs-small)" }}>
-            MorphDesk trades clicks for focus: splitting the task into steps costs more activations than one long page, and in return each
-            screen has fewer things on it, the action sits near the top, targets grow on touch and keyboard, and nothing scrolls sideways at
-            320 px. Whether that trade helps real people is exactly what a user study would have to show; this page does not claim it.
+            MorphDesk trades clicks for focus. Splitting the task into steps costs more clicks or taps than one long page; the baseline wins
+            that row on every profile. In return each screen has fewer things on it, the action sits nearer the top, keyboard users need
+            fewer focus moves, and targets grow on touch screens. Both pass the automated checks and neither scrolls sideways at 320 px; the
+            baseline did too until this benchmark found a bug in a table component they share, which is now fixed for both. Whether the
+            trade helps real people is what a user study would have to show; this page does not claim it.
           </p>
         </section>
 
