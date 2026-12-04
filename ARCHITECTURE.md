@@ -90,7 +90,8 @@ interface LayoutPlan {
   a11y: { minTargetPx: number; contrast: 'normal' | 'high'; motion: 'full' | 'reduced'; landmarks: string[];
           preferTables: boolean };   // charts become tables (vision 2, or saveData)
   reasons: Reason[];
-  inputs: { intent: IntentPlan; needs: FunctionalNeeds; ctxHash: string };
+  inputs: { intent: IntentPlan; needs: FunctionalNeeds; ctxHash: string;
+            include?: string[] };  // include = components the viewer brought back from the drawer (U2)
 }
 interface ComponentRef { id: string; density: Density; emphasis: 'primary' | 'normal' | 'muted' }
 interface Reason { code: string; subject: string; message: string; evidence?: string } // message = plain English

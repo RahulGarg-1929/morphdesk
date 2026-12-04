@@ -25,6 +25,9 @@ const CONSOLE_CASES = [
   { name: "console · dispute", chip: "Respond to a dispute", viewport: { width: 1280, height: 900 }, dark: false },
   // Simulate panel open + a pending layout suggestion (T10), light and dark.
   { name: "console · simulate + suggestion", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: false, simulateWidth: "390" },
+  // Why panel (T13) and drawer reasons with "Show it" buttons (U2) open.
+  { name: "console · why panel + drawer", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: false, openWhy: true },
+  { name: "console · why panel + drawer (dark)", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: true, openWhy: true },
   { name: "console · simulate + suggestion (dark)", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: true, simulateWidth: "390" },
 ];
 
@@ -93,6 +96,12 @@ for (const testCase of CONSOLE_CASES) {
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: testCase.chip, exact: true }).click();
   await page.waitForTimeout(700);
+  if (testCase.openWhy) {
+    await page.getByRole("button", { name: "Why this layout?" }).click();
+    await page.getByRole("button", { name: "Why not?" }).click();
+    await page.locator("#why-panel details summary").click();
+    await page.waitForSelector("#why-panel pre");
+  }
   if (testCase.simulateWidth) {
     await page.getByRole("button", { name: "Simulate device" }).click();
     await page.selectOption("#sim-width", testCase.simulateWidth);

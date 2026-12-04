@@ -13,6 +13,7 @@ import { Shell } from "@/renderer/Shell";
 import { ContractBadge } from "@/renderer/ContractBadge";
 import { ProposalBanner } from "@/renderer/ProposalBanner";
 import { SimulatePanel, type Overrides } from "@/renderer/SimulatePanel";
+import { WhyPanel } from "@/renderer/WhyPanel";
 import { Button, controlStyle } from "@/ui/primitives";
 
 const SCENARIOS: { id: IntentPlan["intentId"]; text: string }[] = [
@@ -34,11 +35,15 @@ export function Console() {
   } = useMorph();
   const [overrides, setOverrides] = useState<Overrides>({});
   const [showSimulate, setShowSimulate] = useState(false);
+  const [showWhy, setShowWhy] = useState(false);
+  /** Drawer items the viewer brought back for this task (U2). Reset per intent. */
+  const [include, setInclude] = useState<string[]>([]);
+  const [focusAfterMorph, setFocusAfterMorph] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [intent, setIntent] = useState<IntentPlan>(() => matchIntent("Show me everything"));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
   const [showDrawer, setShowDrawer] = useState(false);
-  const plannedIntent = useRef<IntentPlan | null>(null);
+  const planned = useRef<{ intent: IntentPlan; include: string[] } | null>(null);
   const context = useMemo<ContextSnapshot>(
     () => (Object.keys(overrides).length > 0 ? { ...device, overrides } : device),
     [device, overrides],
@@ -55,14 +60,49 @@ export function Console() {
   // layout flash and then a suggestion to fix it.
   useEffect(() => {
     if (device === SSR_CONTEXT) return;
-    const candidate = buildPlan({ intent, context });
-    if (plannedIntent.current !== intent) {
-      plannedIntent.current = intent;
+    const candidate = buildPlan({ intent, context, include });
+    const last = planned.current;
+    if (!last || last.intent !== intent || last.include !== include) {
+      planned.current = { intent, include };
       apply(candidate, "explicit");
     } else {
       offer(candidate, "device");
     }
-  }, [intent, context, device, apply, offer]);
+  }, [intent, include, context, device, apply, offer]);
+
+  // After "Show" in the drawer: go to the step that now holds the component
+  // and put focus on it, because the button that was pressed is gone.
+  useEffect(() => {
+    if (!focusAfterMorph || !plan) return;
+    const stageIndex = plan.stages.findIndex((s) =>
+      [...s.components, ...(s.context ?? [])].some((c) => c.id === focusAfterMorph),
+    );
+    const isGlobal = plan.globals.some((g) => g.id === focusAfterMorph);
+    if (stageIndex < 0 && !isGlobal) return; // the new plan has not landed yet
+    if (stageIndex >= 0 && stageIndex !== activeStage) {
+      setStage(stageIndex);
+      return;
+    }
+    let frames = 0;
+    const tryFocus = () => {
+      const host = document.querySelector<HTMLElement>(`[data-morph-host="${focusAfterMorph}"]`);
+      const target = host?.querySelector<HTMLElement>("h2, h3, h4") ?? host;
+      if (target) {
+        if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+        target.focus();
+        target.scrollIntoView({ block: "nearest" });
+        setFocusAfterMorph(null);
+      } else if (frames++ < 20) {
+        requestAnimationFrame(tryFocus);
+      }
+    };
+    requestAnimationFrame(tryFocus);
+  }, [focusAfterMorph, plan, activeStage, setStage]);
+
+  const bringBack = (id: string) => {
+    setInclude((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setFocusAfterMorph(id);
+  };
 
   const focusMain = () => requestAnimationFrame(() => document.getElementById("morph-main")?.focus());
 
@@ -73,11 +113,13 @@ export function Console() {
       return;
     }
     setClarify(undefined);
+    setInclude([]);
     setIntent(resolved);
   };
 
   const chooseIntent = (id: IntentPlan["intentId"], label: string) => {
     setClarify(undefined);
+    setInclude([]);
     setText(label);
     setIntent({ intentId: id, confidence: 1, slots: {}, source: "scenario" });
   };
@@ -122,6 +164,9 @@ export function Console() {
               </Button>
               <Button ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
                 {pinned ? "Layout pinned" : "Pin layout"}
+              </Button>
+              <Button ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => setShowWhy((v) => !v)}>
+                Why this layout?
               </Button>
               <Button
                 ariaExpanded={showSimulate}
@@ -191,6 +236,10 @@ export function Console() {
             </div>
           ) : null}
 
+          {showWhy ? (
+            <WhyPanel plan={plan} previous={history[0] ?? null} titleOf={(id) => getSpec(id)?.title ?? id} />
+          ) : null}
+
           {showSimulate ? (
             <SimulatePanel
               device={device}
@@ -239,19 +288,27 @@ export function Console() {
               </Button>
             </div>
             {showDrawer ? (
-              <ul className="mt-2 flex flex-col" style={{ gap: "calc(var(--gap) / 3)" }}>
-                {plan.drawer.map((id) => (
-                  <li key={id} style={{ fontSize: "var(--fs-small)" }}>
-                    <strong>{getSpec(id)?.title ?? id}</strong>{" "}
-                    <span style={{ color: "var(--text-secondary)" }}>
-                      — {reasonFor.get(id) ?? "Not part of this task."} Still reachable from search.
-                    </span>
-                  </li>
-                ))}
+              <ul className="mt-2 flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
+                {plan.drawer.map((id) => {
+                  const title = getSpec(id)?.title ?? id;
+                  return (
+                    <li key={id} className="flex flex-wrap items-center justify-between" style={{ fontSize: "var(--fs-small)", gap: "calc(var(--gap) / 2)" }}>
+                      <span className="min-w-0 flex-1">
+                        <strong>{title}</strong>{" "}
+                        <span style={{ color: "var(--text-secondary)" }}>— {reasonFor.get(id) ?? "Not part of this task."}</span>
+                      </span>
+                      {/* Visible "Show" starts the accessible name (WCAG 2.5.3), so
+                          "click Show" works for voice control users too. */}
+                      <Button onClick={() => bringBack(id)}>
+                        Show<span className="mdk-visually-hidden"> {title} in this layout</span>
+                      </Button>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
-                Nothing is deleted. Everything here stays reachable from search.
+                Nothing is deleted. Open “Why not?” to see why each one is hidden and bring any of them back.
               </p>
             )}
           </section>

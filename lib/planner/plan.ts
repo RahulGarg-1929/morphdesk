@@ -17,6 +17,11 @@ import { hashOf } from "./hash";
 export interface PlanInput {
   intent: IntentPlan;
   context: ContextSnapshot;
+  /**
+   * Components the viewer explicitly brought back from the drawer. Treated
+   * like required ones: placed, with their dependencies, within the budget.
+   */
+  include?: string[];
   /** Per-component bias in [-1, 1] learned from this viewer's feedback. */
   preferences?: Record<string, number>;
   registry?: ComponentSpec[];
@@ -94,6 +99,7 @@ export function buildPlan(input: PlanInput): LayoutPlan {
     ids.forEach((id, i) => {
       used.add(id);
       rank.set(id, i);
+      say("FLOW", id, `${byId.get(id)?.title ?? id} is part of the "${stage.title}" step of this task.`, `intent ${input.intent.intentId}`);
     });
     return { id: stage.id, title: stage.title, ids };
   });
@@ -108,6 +114,20 @@ export function buildPlan(input: PlanInput): LayoutPlan {
     used.add(spec.id);
     rank.set(spec.id, 100 + rank.size);
     say("REQUIRED", spec.id, `${spec.title} is required for this task, so it can never be dropped.`);
+  }
+
+  // --- 2b. Asked for by the viewer from the drawer. Goes into the first step
+  // with room; step splitting below still enforces the budget (I3).
+  const include = [...new Set(input.include ?? [])].filter((id) => byId.has(id)).sort();
+  const countIds = (ids: string[]) => ids.reduce((n, id) => n + (byId.get(id)?.interactiveCount ?? 0), 0);
+  for (const id of include) {
+    const spec = byId.get(id)!;
+    if (used.has(id) || spec.region === "global") continue;
+    const target = groups.find((g) => countIds([...g.ids, id]) <= budget) ?? groups[groups.length - 1];
+    target.ids.push(id);
+    used.add(id);
+    rank.set(id, 150 + rank.size);
+    say("ASKED", id, `${spec.title} is here because you asked for it from the drawer.`);
   }
 
   // --- 3. Capability closure: pull in a provider for anything still unmet (I2).
@@ -133,11 +153,16 @@ export function buildPlan(input: PlanInput): LayoutPlan {
 
   // --- 4. Globals. At the lowest budget only search survives as persistent chrome.
   const globalSpecs = registry.filter((s) => s.region === "global");
-  const keptGlobals = needs.cognitive >= 2 ? globalSpecs.filter((s) => s.id === "global-search") : globalSpecs;
+  const keptGlobals =
+    needs.cognitive >= 2 ? globalSpecs.filter((s) => s.id === "global-search" || include.includes(s.id)) : globalSpecs;
+  for (const s of keptGlobals) if (needs.cognitive >= 2 && include.includes(s.id)) say("ASKED", s.id, `${s.title} is here because you asked for it from the drawer.`);
   for (const s of globalSpecs) {
     if (!keptGlobals.includes(s)) say("DRAWER_LOAD", s.id, `${s.title} is in the drawer: at this load level only search stays on screen.`, `cognitive need level ${needs.cognitive}`);
   }
-  for (const s of keptGlobals) used.add(s.id);
+  for (const s of keptGlobals) {
+    used.add(s.id);
+    if (!include.includes(s.id)) say("GLOBAL", s.id, `${s.title} stays available in every layout.`);
+  }
 
   // --- 5. Soft include by score, respecting the per-stage budget.
   const countOf = (ids: string[]) => ids.reduce((n, id) => n + (byId.get(id)?.interactiveCount ?? 0), 0);
@@ -295,7 +320,12 @@ export function buildPlan(input: PlanInput): LayoutPlan {
       preferTables,
     },
     reasons,
-    inputs: { intent: input.intent, needs, ctxHash: hashOf(contextHashInput(input.context)) },
+    inputs: {
+      intent: input.intent,
+      needs,
+      ctxHash: hashOf(contextHashInput(input.context)),
+      ...(include.length > 0 ? { include } : {}),
+    },
   };
 
   // The id is a content hash: identical inputs give an identical plan, so an

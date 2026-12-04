@@ -27,7 +27,7 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 - **Day 2 checkpoint:** deployed; invariants green; ability-driven morph with proposal banner works; LLM optional.
 
 ## Day 3 — proof, polish, packaging (≈10h)
-- [ ] **T13 Why panel + tree diff + plan JSON export** (2h) — needs: T07.
+- [x] **T13 Why panel + tree diff + plan JSON export** (2h) — needs: T07. *Done 2026-12-05: `lib/diff/tree.ts` (added / moved / to drawer / kept + archetype, steps, nav, density), `renderer/WhyPanel.tsx` (tree with "new here" / "moved from X" markers, needs with evidence, layout decisions, plan JSON view + download). Every on-screen component and global now has a planner reason (new FLOW and GLOBAL codes), enforced by a test.*
 - [ ] **T14 Bench harness + `/bench` page** (2h) — Playwright + axe, baseline vs morph, results.json. Honest labels. needs: T09, T10.
 - [ ] **T15 Accessibility pass** (2h) — keyboard-only walkthrough of every archetype; NVDA (Windows) or VoiceOver; 200%/300% zoom; contrast; fix issues; record what was tested in README.
 - [ ] **T16 UX polish + judge onboarding** (1.5h) — baseline must look like a real product, not a strawman; empty/error/loading states; 60-second guided path; mobile check.
@@ -37,7 +37,7 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 
 ## USP tasks (D-09) — these are what sets the entry apart; treat as core, not extras
 - [x] **U1 Morph Contract badge + fuzz** (2h) — extends T07/T08: `validatePlan` returns a per-invariant pass list; shell shows a live "11/11 checks passed" badge; `tests/invariants/fuzz.test.ts` runs >=2000 random context x needs x intent combinations and asserts zero violations. needs: T07. **AC:** badge visible in the demo; fuzz count printed in CI output. *Done: badge shows 11/11 live; fuzz = 2500 plans, 0 violations, 6 distinct layout shapes.*
-- [~] **U2 Why-not explanations** (1.5h) — extends T13: every drawer item is clickable and answers "why is this not on screen, and how do I reach it" from the planner's own `Reason` list (never hand-written copy). needs: T13. **AC:** every demoted component has a reason; none says "unknown". *Partly done: "Not shown right now / Why not?" panel lists every drawer item with the planner's own reason. REMAINING: make each one clickable to pull it back in.*
+- [x] **U2 Why-not explanations** (1.5h) — extends T13: every drawer item is clickable and answers "why is this not on screen, and how do I reach it" from the planner's own `Reason` list (never hand-written copy). needs: T13. **AC:** every demoted component has a reason; none says "unknown". *Done 2026-12-05: each drawer item shows its DRAWER_* reason and a "Show" button; the planner takes `include` (hard include before closure + splitting), goes to the right step and focuses the panel. Tests: every drawer item in 5 intents x 4 contexts has a reason; all 181 bring-backs pass the full contract.*
 
 ## Stretch (only if ahead — never at the cost of Day-3 items)
 - [ ] **S3 Voice renderer** (2h) — same `LayoutPlan` spoken as a linear audio guide (Web Speech API). Only if T01–T13 are green on Day 3 morning. Describe honestly: a second renderer over one plan, not an AR/VR product.

@@ -79,7 +79,7 @@ for (const [label, command] of [
 ]) {
   const step = await run(label, command);
   // The fuzz count is a measured number we quote; surface it on success too.
-  for (const line of step.output.split("\n")) if (line.includes("fuzz:")) console.log(`      ${line.trim()}`);
+  for (const line of step.output.split("\n")) if (line.includes("fuzz:") || line.includes("bring-back:")) console.log(`      ${line.trim()}`);
   if (!report(step)) {
     console.log("\nStopped: fix this before continuing.");
     process.exit(1);

@@ -41,6 +41,8 @@ export const LayoutPlanSchema = z.object({
     intent: IntentPlanSchema,
     needs: FunctionalNeedsSchema,
     ctxHash: z.string().min(1),
+    /** Components the viewer brought back from the drawer (U2). */
+    include: z.array(z.string()).optional(),
   }),
 });
 export type LayoutPlan = z.infer<typeof LayoutPlanSchema>;
