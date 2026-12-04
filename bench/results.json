@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T20:37:43.786Z",
-  "commit": "6542e2c",
+  "generatedAt": "2026-12-04T20:41:13.553Z",
+  "commit": "9e32ee8",
   "task": "Retry one failed transaction",
   "disclaimer": "Simulated proxy metrics from a scripted Chromium session. Not a user study.",
   "profiles": [
@@ -43,7 +43,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1242,
+      "actionTopPx": 1376,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -83,7 +83,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1242,
+      "actionTopPx": 1376,
       "axeViolations": 0,
       "axeRules": []
     },

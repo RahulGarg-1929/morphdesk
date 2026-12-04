@@ -28,7 +28,7 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 
 ## Day 3 — proof, polish, packaging (≈10h)
 - [x] **T13 Why panel + tree diff + plan JSON export** (2h) — needs: T07. *Done 2026-12-05: `lib/diff/tree.ts` (added / moved / to drawer / kept + archetype, steps, nav, density), `renderer/WhyPanel.tsx` (tree with "new here" / "moved from X" markers, needs with evidence, layout decisions, plan JSON view + download). Every on-screen component and global now has a planner reason (new FLOW and GLOBAL codes), enforced by a test.*
-- [ ] **T14 Bench harness + `/bench` page** (2h) — Playwright + axe, baseline vs morph, results.json. Honest labels. needs: T09, T10.
+- [x] **T14 Bench harness + `/bench` page** (2h) — Playwright + axe, baseline vs morph, results.json. Honest labels. needs: T09, T10. *Done 2026-12-05: `npm run bench` (bench/run.mjs) — task "retry one failed transaction", baseline `/baseline` (all 16 panels, same components) vs MorphDesk, desktop / phone / 320 px, keyboard + pointer; 7 metrics; `/bench` shows each with a Better column (baseline wins clicks/taps on every profile, and the page says so). Found 2 real a11y bugs (reflow, label-in-name).*
 - [ ] **T15 Accessibility pass** (2h) — keyboard-only walkthrough of every archetype; NVDA (Windows) or VoiceOver; 200%/300% zoom; contrast; fix issues; record what was tested in README.
 - [ ] **T16 UX polish + judge onboarding** (1.5h) — baseline must look like a real product, not a strawman; empty/error/loading states; 60-second guided path; mobile check.
 - [ ] **T17 README + diagram + disclosure** (1h) — problem, solution, architecture (Mermaid from ARCHITECTURE §3), how to run, bench method, AI/third-party disclosure, limitations.
