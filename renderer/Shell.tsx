@@ -68,13 +68,20 @@ export function Shell({
           ...(frameWidth ? { maxWidth: frameWidth, outline: "1px dashed var(--border)", outlineOffset: -1 } : {}),
         }}
       >
-        {plan.nav !== "bottom-bar" ? <Nav plan={plan} activeStage={activeStage} onStage={onStage} /> : null}
+        {/* A sidebar sits beside the content on wide screens and above it on
+            narrow ones; other nav patterns always sit above. */}
+        <div
+          className={plan.nav === "sidebar" ? "grid items-start lg:grid-cols-[12rem_minmax(0,1fr)]" : "flex flex-col"}
+          style={{ gap: "var(--gap)" }}
+        >
+          {plan.nav !== "bottom-bar" ? <Nav plan={plan} activeStage={activeStage} onStage={onStage} /> : null}
 
-        <main id="morph-main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--gap) * 1.5)" }}>
-          {visible.map((stage) =>
-            stage ? <StageView key={stage.id} stage={stage} plan={plan} headingId={`${stage.id}-heading`} /> : null,
-          )}
-        </main>
+          <main id="morph-main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--gap) * 1.5)" }}>
+            {visible.map((stage) =>
+              stage ? <StageView key={stage.id} stage={stage} plan={plan} headingId={`${stage.id}-heading`} /> : null,
+            )}
+          </main>
+        </div>
 
         {plan.globals.length > 0 ? (
           <aside

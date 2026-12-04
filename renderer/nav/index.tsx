@@ -14,7 +14,7 @@ interface NavProps {
 /** Monitoring: jump links down a long page. */
 export function Sidebar({ plan }: NavProps) {
   return (
-    <nav aria-label="Sections" className="min-w-0">
+    <nav aria-label="Sections" className="min-w-0 lg:sticky lg:top-4">
       <ul className="flex flex-wrap lg:flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
         {plan.stages.flatMap((stage) =>
           stage.components.map((node) => (

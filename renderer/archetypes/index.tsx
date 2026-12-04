@@ -37,7 +37,7 @@ export function DashboardStage({ stage, plan, headingId }: StageViewProps) {
       <StageHeading stage={stage} headingId={headingId} />
       <div
         className="grid"
-        style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}
+        style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 380px), 1fr))" }}
       >
         {[...stage.components, ...(stage.context ?? [])].map((node) => (
           <ComponentHost key={node.id} node={node} preferTables={plan.a11y.preferTables} />

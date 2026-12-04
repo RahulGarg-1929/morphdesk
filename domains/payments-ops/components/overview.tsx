@@ -28,9 +28,12 @@ export function KpiStrip() {
       subtitle={`Most recent ${kpis.total.toLocaleString("en-IN")} transactions`}
       morphKey="kpi-strip"
     >
+      {/* Sized by the panel, not the viewport: four tiles when there is room,
+          one when there is not. A fixed two columns overflowed a 320 px screen
+          at spacious density (found by the benchmark's reflow measurement). */}
       <div
-        className="grid grid-cols-2 lg:grid-cols-4"
-        style={{ gap: "var(--gap)" }}
+        className="grid"
+        style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr))" }}
         data-testid="kpi-grid"
       >
         <StatTile
