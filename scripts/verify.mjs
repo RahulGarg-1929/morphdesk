@@ -1,7 +1,7 @@
 /**
  * One command that decides whether a task is done (AGENTS.md D-10).
  *
- *   npm run verify          clean typecheck, lint, unit tests, build, real-browser axe scan
+ *   npm run verify          clean typecheck, lint, unit tests, build, real-browser axe scan, keyboard walkthrough
  *   npm run verify -- quick everything except the build and the browser scan
  *
  * Runs from a clean state because CI uses a fresh checkout: a stale .next once
@@ -74,7 +74,11 @@ try {
   } else {
     const step = await run("accessibility scan", `node tests/a11y/gallery-axe.mjs ${server.url}`);
     console.log(step.output.split("\n").filter((l) => /^(PASS|FAIL|\s{6})/.test(l)).join("\n"));
-    ok = report({ ...step, output: "" });
+    const axeOk = report({ ...step, output: "" });
+    // Keyboard walkthrough of every archetype: focus ring, name, not obscured, no trap.
+    const keys = await run("keyboard walkthrough", `node tests/a11y/keyboard.mjs ${server.url}`);
+    console.log(keys.output.split("\n").filter((l) => /^(PASS|FAIL|\s{6})/.test(l)).join("\n"));
+    ok = report({ ...keys, output: "" }) && axeOk;
   }
 } finally {
   server.stop();

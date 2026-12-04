@@ -1,0 +1,104 @@
+/**
+ * Keyboard walkthrough of every archetype (T15), in a real browser.
+ *
+ * Tabs through the whole page until focus comes back to where it started and
+ * checks, at every stop:
+ *   - a focus indicator is actually drawn (outline or box-shadow), WCAG 2.4.7
+ *   - the focused element is not hidden behind anything or off screen, WCAG 2.4.11
+ *   - it has an accessible name (text, aria-label or labelledby)
+ * and that the cycle closes (no keyboard trap, WCAG 2.1.2).
+ *
+ * Widths stand in for browser zoom: 640 px and 427 px are what a 1280 px
+ * window lays out at 200% and 300% zoom.
+ *
+ * Usage: node tests/a11y/keyboard.mjs http://127.0.0.1:3123
+ */
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+const BASE = process.argv[2] ?? "http://localhost:3123";
+
+const CASES = [
+  { name: "dashboard, desktop", chip: "Show me everything", viewport: { width: 1440, height: 900 }, expect: "dashboard" },
+  { name: "split detail, desktop", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, expect: "split-detail" },
+  { name: "focus flow, phone", chip: "Investigate today's failed transactions", viewport: { width: 390, height: 844 }, touch: true, expect: "focus-flow" },
+  { name: "linear compact, phone", chip: "Show me everything", viewport: { width: 390, height: 844 }, touch: true, expect: "linear-compact" },
+  { name: "dispute, 200% zoom (640 px)", chip: "Respond to a dispute", viewport: { width: 640, height: 450 } },
+  { name: "focus flow, 300% zoom (427 px)", chip: "Investigate today's failed transactions", viewport: { width: 427, height: 300 } },
+  { name: "split detail, forced colours", chip: "Investigate today's failed transactions", viewport: { width: 1280, height: 900 }, forcedColors: "active" },
+];
+
+const browser = await chromium.launch();
+let failures = 0;
+
+for (const c of CASES) {
+  const context = await browser.newContext({
+    viewport: c.viewport,
+    hasTouch: !!c.touch,
+    isMobile: !!c.touch,
+    forcedColors: c.forcedColors ?? "none",
+  });
+  const page = await context.newPage();
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: c.chip, exact: true }).click();
+  await page.waitForTimeout(800);
+  // Start from the top of the document, as a keyboard user arriving would.
+  await page.evaluate(() => {
+    (document.activeElement)?.blur?.();
+    window.scrollTo(0, 0);
+  });
+  const archetype = await page.getAttribute("[data-archetype]", "data-archetype");
+
+  const problems = [];
+  const seen = [];
+  let closed = false;
+  for (let i = 0; i < 400; i++) {
+    await page.keyboard.press("Tab");
+    const stop = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const s = getComputedStyle(el);
+      const ring = (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== "none");
+      const r = el.getBoundingClientRect();
+      const cx = Math.min(window.innerWidth - 1, Math.max(0, r.left + r.width / 2));
+      const cy = Math.min(window.innerHeight - 1, Math.max(0, r.top + Math.min(r.height / 2, 10)));
+      const top = document.elementFromPoint(cx, cy);
+      const onScreen = r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+      const covered = onScreen && top && !(el === top || el.contains(top) || top.contains(el));
+      const labelled = el.getAttribute("aria-labelledby")?.split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+      const label = el.id ? document.querySelector(`label[for="${el.id}"]`)?.textContent : "";
+      const name = (el.getAttribute("aria-label") || labelled || label || el.textContent || el.getAttribute("title") || "").trim();
+      const key = `${el.tagName}#${el.id}|${name.slice(0, 40)}|${Math.round(r.top + window.scrollY)}|${Math.round(r.left)}`;
+      return { key, tag: el.tagName, name: name.slice(0, 50), ring, onScreen, covered: !!covered, coveredBy: covered ? `${top.tagName}.${(top.getAttribute("class") || "").slice(0, 40)}` : "" };
+    });
+    if (!stop) continue;
+    if (seen.length > 0 && stop.key === seen[0]) {
+      closed = true;
+      break;
+    }
+    seen.push(stop.key);
+    const where = `stop ${seen.length} ${stop.tag} "${stop.name}"`;
+    if (!stop.ring) problems.push(`${where}: no visible focus indicator`);
+    if (!stop.onScreen) problems.push(`${where}: focused but off screen`);
+    if (stop.covered) problems.push(`${where}: hidden behind ${stop.coveredBy}`);
+    if (!stop.name) problems.push(`${where}: no accessible name`);
+  }
+  if (!closed) problems.push(`focus did not cycle back within ${seen.length} stops (possible trap)`);
+  if (c.expect && archetype !== c.expect) problems.push(`expected archetype ${c.expect}, got ${archetype}`);
+
+  if (problems.length === 0) {
+    console.log(`PASS  keyboard · ${c.name}  [${archetype}]  (${seen.length} stops, all with focus ring, name, on screen)`);
+  } else {
+    failures += problems.length;
+    console.log(`FAIL  keyboard · ${c.name}  [${archetype}]  (${seen.length} stops)`);
+    for (const p of problems.slice(0, 8)) console.log(`      ${p}`);
+    if (problems.length > 8) console.log(`      …and ${problems.length - 8} more`);
+  }
+  await context.close();
+}
+
+await browser.close();
+process.exit(failures === 0 ? 0 : 1);

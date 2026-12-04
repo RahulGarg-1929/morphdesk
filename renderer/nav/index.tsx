@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { Button, cx } from "@/ui/primitives";
 
@@ -90,8 +91,27 @@ export function Stepper({ plan, activeStage, onStage }: NavProps) {
 
 /** Narrow screens: jump links within thumb reach. */
 export function BottomBar({ plan, activeStage, onStage }: NavProps) {
+  const ref = useRef<HTMLElement>(null);
+  // The bar is sticky, so without this it covers whatever the keyboard moves
+  // to near the bottom of the screen (WCAG 2.4.11 Focus Not Obscured). Scroll
+  // padding makes the browser keep focused elements above it. Measured live
+  // because the bar wraps to more rows on narrow screens.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const update = () => (root.style.scrollPaddingBottom = `${Math.ceil(el.getBoundingClientRect().height) + 8}px`);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.scrollPaddingBottom = "";
+    };
+  }, []);
   return (
     <nav
+      ref={ref}
       aria-label="Task steps"
       className="sticky bottom-0 border-t"
       style={{ background: "var(--surface-1)", borderColor: "var(--border)", padding: "calc(var(--pad) / 2)" }}
