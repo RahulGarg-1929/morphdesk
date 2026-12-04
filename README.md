@@ -1,23 +1,156 @@
 # MorphDesk
 
-An interface that rebuilds its structure around what you are trying to do and what you need. Built for SpectoV National Hackathon SNH'26, Web Development track, challenge SNH-WD-02 WebMorph.
+**An interface that rebuilds its structure around what you are trying to do, and checks itself before it does.**
+A payments-operations console (synthetic data) whose whole UI is generated from a typed `LayoutPlan`. Built for SpectoV National Hackathon SNH'26, Web Development track, challenge SNH-WD-02 WebMorph.
 
-> Work in progress. Final README (60-second judge path, architecture diagram, benchmark method, AI and third-party disclosure, limitations) is task T17 in `TASKS.md`.
+**Live:** https://morphdesk.vercel.app · **Benchmark:** [/bench](https://morphdesk.vercel.app/bench) · **Baseline it is compared with:** [/baseline](https://morphdesk.vercel.app/baseline) · **Demo video:** _link added at submission_
 
-## Run
+## Try it in 60 seconds
+
+Open the live site (no login) and press **60-second tour**. Each step does the thing for you:
+
+1. **Ask: investigate failures.** The overview dashboard becomes a four-step investigation: Failed transactions → Root cause → Related events → Resolution. The badge at the top shows that the new layout passed its 11 safety checks before it was drawn.
+2. **Simulate a phone.** Nothing moves under you. A suggestion appears with the planner's reasons; choose **Switch layout** and the same task becomes a one-column guided flow with bigger targets.
+3. **Show why.** Every panel, where it went and why, from the planner's own reasons. At the bottom, **Why not?** explains each hidden panel and brings any of them back.
+4. **Undo** restores the exact previous layout.
+5. **Open the benchmark**: scripted measurements against a conventional dashboard, including where the dashboard wins.
+
+## The problem
+
+Operations consoles show everyone the same dashboard: the on-call engineer on a phone, the person who cannot use a mouse, the person reading at 300% zoom, the person three hours into an incident. Responsive CSS changes sizes, but the hierarchy, navigation and order of steps stay the same, and they are wrong for the task and for the person.
+
+The usual fix, an interface that adapts itself, creates a new problem, and it is the one an assistive-technology team will worry about first: controls that disappear, layouts that shift under you, and changes nobody can explain. So MorphDesk is built around one idea: **adaptation you can trust and audit.**
+
+## What it does
+
+**Structure, not size.** Intent (typed or clicked) plus locally inferred functional needs go into a deterministic constraint planner. The planner decides the archetype (dashboard, split view, guided flow, single column), navigation (sidebar, tabs, stepper, bottom bar), which panels appear in which step and in what order, density and target size, and whether charts become tables.
+
+| Situation | What changes |
+|---|---|
+| "Investigate today's failed transactions" on a desktop | Dashboard becomes a 4-step split view with tabs; unrelated panels move to the drawer |
+| The same task on a phone, or at 200–300% zoom | Guided one-column flow with a stepper; 48 px targets |
+| Touch input | Larger targets and spacing (WCAG 2.2 SC 2.5.5 / 2.5.8) |
+| Keyboard-only use (Tab with no pointer) | Larger targets and spacing |
+| Very high zoom or data saver | Charts render as data tables |
+| Repeated difficulty (struggle signals) | Fewer controls per step, then one decision per screen. Supported by the planner and fuzz-tested; the live detectors are not wired yet (see Limitations) |
+
+Needs are functional (bigger targets, fewer decisions), inferred in the browser from how the page is being used, and never sent anywhere. Nobody is asked to declare a disability.
+
+## Why you can trust it
+
+1. **Morph Contract.** Every plan is checked against 11 invariants before it can render. A plan that fails is never shown, and the viewer is told. The badge at the top shows the live count.
+
+   | | Invariant | | Invariant |
+   |---|---|---|---|
+   | I1 | Required controls are present | I7 | Each component placed once (unambiguous reading order) |
+   | I2 | A step never comes before the step that produces its input | I8 | Landmarks present |
+   | I3 | Control budget per step respected | I9 | Plan matches its schema |
+   | I4 | Targets large enough for the inferred motor need | I10 | Undo restores the previous plan exactly |
+   | I5 | No destructive action as the first step | I11 | Nothing silently removed: every component is on screen or in the drawer |
+   | I6 | Plan is reproducible (id is a hash of its contents) | | |
+
+   A fuzz test runs **2,500 random context × needs × intent combinations: 0 violations, 6 distinct layout shapes.** A second test brings back **every drawer item in every intent and context (181 cases): all pass the contract.** These prove our own rules hold. They do not prove real users do better.
+2. **Why and why not.** The why panel shows the new layout as a tree marked *new here*, *moved from X* or *moved to the drawer*, what the page noticed (with evidence) and every layout decision. Every sentence comes from the planner's own `Reason` list, and tests check that every on-screen and every hidden component has one. The plan can be downloaded as JSON.
+3. **Consent and reversibility.** An explicit request applies at once. A change nobody asked for that would move, add or hide something is only *suggested* in a banner, with reasons, until you choose **Switch layout**. Changes that only adjust spacing, contrast or motion follow the device directly. After "Not now", that kind of suggestion pauses for 60 s; after two, it stops for the session; undoing an accepted suggestion counts as a "no". **Pin layout** blocks everything not asked for. Focus is kept through every change, each change is announced to screen readers, and morphs animate only when reduced motion is off.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  DEV["Device signals: width, zoom, pointer, keyboard use, contrast, motion, data saver"] --> NEEDS["deriveNeeds: functional needs + reasons"]
+  SIM["Simulate panel overrides"] --> NEEDS
+  TXT["Typed intent or scenario button"] --> MATCH["Deterministic intent matcher"]
+  ASK["Brought back from the drawer"] --> PLAN
+  NEEDS --> PLAN["Constraint planner: pure function"]
+  MATCH --> PLAN
+  REG["Component registry"] --> PLAN
+  PLAN --> CONTRACT["Morph Contract I1-I11"]
+  CONTRACT -->|"asked for"| APPLY["Apply"]
+  CONTRACT -->|"inferred and structural"| PROPOSE["Suggestion banner"]
+  PROPOSE -->|"Switch layout"| APPLY
+  APPLY --> REND["Renderer: focus kept, change announced, view transition"]
+  APPLY --> UNDO["Undo and Pin"]
+  CONTRACT --> WHY["Why panel, tree diff, plan JSON"]
+```
+
+| Folder | What lives there |
+|---|---|
+| `lib/schema/` | zod contracts: `ContextSnapshot`, `FunctionalNeeds`, `IntentPlan`, `LayoutPlan` |
+| `lib/planner/` | `deriveNeeds`, the planner (`plan.ts`), the Morph Contract (`validate.ts`), content-hash ids |
+| `lib/morph/` | Morph controller: apply, offer/propose, accept, decline, undo, pin, hysteresis, focus, view transitions |
+| `lib/diff/` | Tree diff between two plans |
+| `lib/intent/` | Deterministic text → intent matcher (asks instead of guessing below a confidence floor) |
+| `renderer/` | Shell (skip link, landmarks, live region), 4 archetypes, 4 nav patterns, banner, why and simulate panels |
+| `domains/payments-ops/` | Registry of 16 components, intents, seeded synthetic data and API |
+| `bench/` | Benchmark harness and results |
+| `tests/` | Unit, invariants and fuzz (Vitest); real-browser axe, reflow and keyboard walkthrough (Playwright) |
+
+Design notes and contracts in full: [ARCHITECTURE.md](ARCHITECTURE.md). Build log and decisions: [AGENTS.md](AGENTS.md).
+
+## Evidence
+
+### Benchmark (simulated proxy metrics, not a user study)
+
+Task: retry one failed transaction. The baseline at `/baseline` is built from the same components, data and styles, with all 16 panels on one responsive page. MorphDesk is charged for every step, including stating the task. Measured by a scripted Chromium session (`npm run bench`) on commit `de51d54`:
+
+| | Desktop 1440 px | Phone 390 px | 320 px (≈400% zoom) |
+|---|---|---|---|
+| Keyboard focus moves to finish (fewer is better) | 25 → **17** | 25 → **18** | 25 → **18** |
+| Clicks or taps to finish (fewer is better) | **2** → 4 | **2** → 7 | **2** → 7 |
+| Interactive elements on the page when acting | 38 → **24** | 38 → **23** | 38 → **23** |
+| Smallest target | 32 → 32 px | 32 → **48 px** | 32 → 32 px |
+| Retry button, distance from top of page | 1376 → **309 px** | 3141 → **846 px** | 3463 → **598 px** |
+| Horizontal scroll / axe violations | 0 / 0 both | 0 / 0 both | 0 / 0 both |
+
+Shown as baseline → MorphDesk; bold marks the better value. **The baseline wins on clicks and taps everywhere**: splitting the task into steps costs activations. In return each screen has fewer things on it, the action sits near the top, keyboard users need fewer focus moves, and touch targets grow. Whether that trade helps real people is what a user study would have to show; this does not claim it. Full table and method: [/bench](https://morphdesk.vercel.app/bench), [bench/run.mjs](bench/run.mjs).
+
+### Tests
+
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **147 unit and invariant tests** (including the fuzz), a production build, then against a fresh server:
+- **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus `/bench` and `/baseline`;
+- **reflow** at 320 px on four pages (no page-level horizontal scroll);
+- a **keyboard walkthrough** of 7 layouts that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap).
+
+Real defects these tools found and that are fixed, each described in [AGENTS.md](AGENTS.md): a plan ordering bug found by fuzzing (438 of 2,500 plans), a table component that gave every page a horizontal scrollbar at 320 px, a sticky bottom bar that hid the focused element, buttons whose visible label did not match their accessible name, a selected state that disappeared in Windows high contrast, dark-mode contrast of 3.43:1, duplicate landmarks, and a morph that stole keyboard focus on load.
+
+## Accessibility: what was tested
+
+Tested automatically, every run, in Chromium: axe-core (WCAG 2.0–2.2 A/AA + best practice), 320 px reflow, keyboard-only traversal of every archetype at desktop, phone, 200% and 300% zoom widths and forced colours, target sizes (24/32/48 px per density), reduced motion (no animation runs).
+
+Not yet tested: a screen reader pass. _Owner to fill in before submission: NVDA + Chrome on Windows — skip link, landmarks, the change announcement after choosing a task, the suggestion banner, the why panel, the drawer's Show buttons, tables. Record results here; until then this README makes no screen-reader claim._ Not tested on real devices other than desktop Chromium; phone layouts are tested by emulation.
+
+## Run it
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run typecheck && npm run lint && npm test
+npm i -D playwright && npx playwright install chromium   # first time only: the browser checks need it
+npm run dev            # http://localhost:3000
+npm run verify         # the full definition of done (≈100 s)
+npm run verify -- quick   # typecheck + lint + unit tests (≈20 s)
+npm run bench          # rebuilds bench/results.json
 ```
 
-Copy `.env.example` to `.env.local` to enable the optional LLM intent path. The app works without it.
+No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comparison dashboard, `/gallery` every component at every density.
 
-## Docs
+## Scalability and feasibility
 
-`AGENTS.md` (start here) · `ARCHITECTURE.md` · `TASKS.md` · `SUBMISSION.md`
+- The planner is a pure function of (intent, context, registry). It needs no server and no model; its output is cacheable by input hash and identical inputs give an identical plan id.
+- A domain is a folder: registry, intents, components. The planner, contract, controller and renderer contain nothing specific to payments.
+- `LayoutPlan` is plain JSON and renderer-agnostic. Another renderer (voice, native, a headset) could consume the same plan. This is a design property; only the web renderer is built.
+- Works without any LLM. Intent is resolved by a deterministic matcher that asks for clarification instead of guessing.
 
-## Data
+## AI and third-party disclosure
 
-All data is synthetic.
+- **AI at runtime:** none. No model is called; intent matching and layout planning are deterministic code. (An optional LLM intent path is planned as task T11 and is not built.)
+- **AI during development:** Claude (Anthropic) was used as a coding assistant, in claude.ai chat for planning and early scaffolding and in Claude Code for implementation and testing. The owner reviewed the work and can explain every module.
+- **Data:** fully synthetic, from a seeded generator (`domains/payments-ops/data/seed.ts`). Gateway names, BINs and incidents are invented.
+- **Libraries:** Next.js 16, React 19, Tailwind CSS 4, zod 4, zustand 5; for testing Vitest, Playwright and axe-core; ESLint and TypeScript. Hosting: Vercel. Fonts: system font stack.
+
+## Limitations
+
+- Needs are inferred with simple heuristics (pointer type, zoom estimate, Tab use, rapid repeated clicks). They are not validated with users or clinically.
+- Behaviour detectors (rage clicks, mis-taps, dwell, backtracking) are not wired to the live page yet; the planner supports those signals and the fuzz exercises them.
+- Browser zoom detection is best-effort; the Simulate panel exists partly because of this.
+- The benchmark is a scripted proxy, and on clicks and taps the conventional dashboard does better.
+- One domain only (payments operations). Synthetic data; the "most recent 500 transactions" window is labelled as such.
+- No screen-reader testing yet (see above).
