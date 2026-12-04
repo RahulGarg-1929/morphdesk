@@ -68,6 +68,8 @@ export function Button({
   disabled,
   ariaLabel,
   ariaPressed,
+  ariaExpanded,
+  ariaControls,
   fullWidth,
 }: {
   children: ReactNode;
@@ -77,6 +79,8 @@ export function Button({
   disabled?: boolean;
   ariaLabel?: string;
   ariaPressed?: boolean;
+  ariaExpanded?: boolean;
+  ariaControls?: string;
   fullWidth?: boolean;
 }) {
   const styles: Record<string, string> = {
@@ -92,6 +96,8 @@ export function Button({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-pressed={ariaPressed}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
       className={cx(
         "mdk-chip inline-flex items-center justify-center rounded-[var(--radius)] border font-medium",
         "disabled:opacity-50",

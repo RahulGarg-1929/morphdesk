@@ -3,6 +3,23 @@
 import { create } from "zustand";
 import type { LayoutPlan } from "@/lib/schema";
 import { checkContract, safePlan, type Check, type ContractResult } from "@/lib/planner/validate";
+import {
+  dismiss,
+  freshHysteresis,
+  gate,
+  isStructuralChange,
+  summarize,
+  type Hysteresis,
+  type InferredCause,
+  type ProposalSummary,
+} from "./proposals";
+
+/** A change nobody asked for, waiting for consent ("proposed"), or just accepted ("applied"). */
+export interface Proposal extends ProposalSummary {
+  plan: LayoutPlan;
+  cause: InferredCause;
+  status: "proposed" | "applied";
+}
 
 export interface MorphState {
   plan: LayoutPlan | null;
@@ -12,8 +29,16 @@ export interface MorphState {
   /** Blocks changes that the viewer did not ask for. */
   pinned: boolean;
   lastAnnouncement: string;
-  apply: (plan: LayoutPlan, cause: "explicit" | "device" | "behavior") => void;
-  undo: () => void;
+  proposal: Proposal | null;
+  hysteresis: Hysteresis;
+  apply: (plan: LayoutPlan, cause: "explicit" | InferredCause) => void;
+  /** Entry point for inferred changes: applies, proposes or ignores per §8. */
+  offer: (plan: LayoutPlan, cause: InferredCause, now?: number) => void;
+  accept: () => void;
+  decline: (now?: number) => void;
+  closeBanner: () => void;
+  resetSuggestions: () => void;
+  undo: (now?: number) => void;
   setStage: (index: number) => void;
   setPinned: (pinned: boolean) => void;
 }
@@ -69,6 +94,8 @@ export const useMorph = create<MorphState>((set, get) => ({
   history: [],
   pinned: false,
   lastAnnouncement: "",
+  proposal: null,
+  hysteresis: freshHysteresis(),
 
   apply: (candidate, cause) => {
     const state = get();
@@ -90,6 +117,9 @@ export const useMorph = create<MorphState>((set, get) => ({
     set({
       plan,
       contract,
+      // An explicit change is planned with the current context, so any
+      // pending suggestion is already folded in (or stale).
+      proposal: cause === "explicit" ? null : state.proposal,
       activeStage: 0,
       history: previous ? [previous, ...state.history].slice(0, 20) : state.history,
       lastAnnouncement: describe(plan, previous),
@@ -97,11 +127,68 @@ export const useMorph = create<MorphState>((set, get) => ({
     restoreFocus(focusKey);
   },
 
-  undo: () => {
+  offer: (candidate, cause, now = Date.now()) => {
+    const state = get();
+    const current = state.plan;
+    if (!current) return state.apply(candidate, cause);
+    // Back where we are (e.g. the window was resized back): withdraw the suggestion.
+    if (candidate.id === current.id) {
+      if (state.proposal?.status === "proposed") set({ proposal: null });
+      return;
+    }
+    // Spacing, targets, contrast, motion: nothing moves, so follow the device.
+    if (!isStructuralChange(current, candidate)) {
+      if (state.proposal?.status === "proposed") set({ proposal: null });
+      return state.apply(candidate, cause);
+    }
+    // Something would move: ask first, unless asking is paused or pinned.
+    if (!gate(state.hysteresis, cause, state.pinned, now).open) return set({ proposal: null });
+    // A plan that would fail the contract is never even suggested.
+    if (!checkContract(candidate).ok) return set({ proposal: null });
+    const summary = summarize(current, candidate);
+    // Announce only a new suggestion, not every resize event that repeats it.
+    const isNew = state.proposal?.plan.id !== candidate.id;
+    set({
+      proposal: { ...summary, plan: candidate, cause, status: "proposed" },
+      lastAnnouncement: isNew ? `${summary.headline} Nothing changes unless you choose Switch layout.` : state.lastAnnouncement,
+    });
+  },
+
+  accept: () => {
+    const proposal = get().proposal;
+    if (!proposal || proposal.status !== "proposed") return;
+    // Accepting is consent, so it applies like an explicit request.
+    get().apply(proposal.plan, "explicit");
+    if (get().plan?.id === proposal.plan.id) set({ proposal: { ...proposal, status: "applied" } });
+  },
+
+  decline: (now = Date.now()) => {
+    const proposal = get().proposal;
+    if (!proposal) return;
+    const hysteresis = dismiss(get().hysteresis, proposal.cause, now);
+    const after = gate(hysteresis, proposal.cause, false, now);
+    set({
+      proposal: null,
+      hysteresis,
+      lastAnnouncement:
+        !after.open && after.why === "stopped"
+          ? "Kept the current layout. No more suggestions of this kind this session."
+          : "Kept the current layout.",
+    });
+  },
+
+  closeBanner: () => set({ proposal: null }),
+  resetSuggestions: () => set({ hysteresis: freshHysteresis() }),
+
+  undo: (now = Date.now()) => {
     const [previous, ...rest] = get().history;
     if (!previous) return;
+    // Undoing an accepted suggestion counts as a "no" to it.
+    const accepted = get().proposal;
+    if (accepted?.status === "applied") set({ hysteresis: dismiss(get().hysteresis, accepted.cause, now) });
     const focusKey = captureFocusKey();
     set({
+      proposal: null,
       plan: previous,
       contract: checkContract(previous),
       history: rest,
@@ -112,7 +199,8 @@ export const useMorph = create<MorphState>((set, get) => ({
   },
 
   setStage: (index) => set({ activeStage: index }),
-  setPinned: (pinned) => set({ pinned }),
+  // Pinning withdraws any pending suggestion: pinned means nothing moves.
+  setPinned: (pinned) => set(pinned ? { pinned, proposal: null } : { pinned }),
 }));
 
 /**

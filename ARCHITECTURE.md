@@ -134,7 +134,9 @@ Steps (in order):
 State machine: `idle → proposing(plan, cause) → applying → applied(plan)`; `applied → undo → applied(prev)`.
 - cause=`explicit` (typed intent / scenario click): apply at next step boundary (immediately if none in progress).
 - cause=`device`|`behavior`: **propose** via non-modal banner (`role=status`, polite, dismissible, no timeout). Never apply silently.
-- Hysteresis: 60 s cooldown per cause; after 2 dismissals stop proposing that cause this session; `pinned` blocks all non-explicit morphs.
+  - Refinement (T10, `lib/morph/proposals.ts`): only a *structural* change (archetype, nav, stage contents, globals, drawer, charts↔tables) is proposed. A change that only adjusts density, target size, contrast or motion moves nothing, so it follows the device at once (still announced, still undoable): asking "reduce motion?" of someone who just turned it on in their OS would be absurd.
+  - Initial load plans with the first real device reading, so a phone never sees a desktop layout and then a suggestion.
+- Hysteresis: 60 s cooldown per cause; after 2 dismissals stop proposing that cause this session; `pinned` blocks all non-explicit morphs. Undoing an accepted suggestion counts as a dismissal. The Simulate panel shows the current state ("paused for 42 s", "off for this session") and can reset it.
 - Before apply: snapshot focused `data-morph-key`, selection and form values into a store keyed by component id (zustand). After apply: restore focus to the same key; if absent, focus the stage heading (`tabIndex=-1`). Announce: "Layout changed: {summary}." and expose an Undo button directly after.
 - Animation: `document.startViewTransition` when available and not reduced-motion (shared `view-transition-name` = morph key); else instant.
 

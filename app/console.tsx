@@ -5,12 +5,14 @@ import type { ContextSnapshot, IntentPlan } from "@/lib/schema";
 import { buildPlan } from "@/lib/planner/plan";
 import { matchIntent } from "@/lib/intent/matcher";
 import { useMorph, undoCheck } from "@/lib/morph/store";
-import { useDeviceContext } from "@/lib/signals/context";
+import { SSR_CONTEXT, useDeviceContext } from "@/lib/signals/context";
 import { INTENTS, getIntentDef } from "@/domains/payments-ops/intents";
 import { getSpec } from "@/domains/payments-ops/registry";
 import { usePayments } from "@/domains/payments-ops/store";
 import { Shell } from "@/renderer/Shell";
 import { ContractBadge } from "@/renderer/ContractBadge";
+import { ProposalBanner } from "@/renderer/ProposalBanner";
+import { SimulatePanel, type Overrides } from "@/renderer/SimulatePanel";
 import { Button, controlStyle } from "@/ui/primitives";
 
 const SCENARIOS: { id: IntentPlan["intentId"]; text: string }[] = [
@@ -26,28 +28,46 @@ export function Console() {
   const loadData = usePayments((s) => s.load);
   const dataStatus = usePayments((s) => s.status);
 
-  const { plan, contract, activeStage, history, pinned, lastAnnouncement, apply, undo, setStage, setPinned } = useMorph();
+  const {
+    plan, contract, activeStage, history, pinned, lastAnnouncement, proposal, hysteresis,
+    apply, offer, accept, decline, closeBanner, resetSuggestions, undo, setStage, setPinned,
+  } = useMorph();
+  const [overrides, setOverrides] = useState<Overrides>({});
+  const [showSimulate, setShowSimulate] = useState(false);
   const [text, setText] = useState("");
   const [intent, setIntent] = useState<IntentPlan>(() => matchIntent("Show me everything"));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
   const [showDrawer, setShowDrawer] = useState(false);
-  const lastCause = useRef<"explicit" | "device">("explicit");
+  const plannedIntent = useRef<IntentPlan | null>(null);
+  const context = useMemo<ContextSnapshot>(
+    () => (Object.keys(overrides).length > 0 ? { ...device, overrides } : device),
+    [device, overrides],
+  );
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
-  // Replan whenever the intent or the device context changes. A context change
-  // is not an explicit request, so a pinned layout ignores it.
+  // Replan whenever the intent or the context changes. A new intent was asked
+  // for, so it applies. A context change was not, so it is offered: the
+  // controller applies it only if nothing moves, otherwise it asks first.
+  // Wait for the first real device reading, so a phone never sees a desktop
+  // layout flash and then a suggestion to fix it.
   useEffect(() => {
-    const candidate = buildPlan({ intent, context: device });
-    apply(candidate, lastCause.current);
-    lastCause.current = "device";
-  }, [intent, device, apply]);
+    if (device === SSR_CONTEXT) return;
+    const candidate = buildPlan({ intent, context });
+    if (plannedIntent.current !== intent) {
+      plannedIntent.current = intent;
+      apply(candidate, "explicit");
+    } else {
+      offer(candidate, "device");
+    }
+  }, [intent, context, device, apply, offer]);
+
+  const focusMain = () => requestAnimationFrame(() => document.getElementById("morph-main")?.focus());
 
   const submit = (value: string) => {
     const resolved = matchIntent(value);
-    lastCause.current = "explicit";
     if (resolved.clarify) {
       setClarify(resolved.clarify);
       return;
@@ -57,7 +77,6 @@ export function Console() {
   };
 
   const chooseIntent = (id: IntentPlan["intentId"], label: string) => {
-    lastCause.current = "explicit";
     setClarify(undefined);
     setText(label);
     setIntent({ intentId: id, confidence: 1, slots: {}, source: "scenario" });
@@ -103,6 +122,13 @@ export function Console() {
               </Button>
               <Button ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
                 {pinned ? "Layout pinned" : "Pin layout"}
+              </Button>
+              <Button
+                ariaExpanded={showSimulate}
+                ariaControls="simulate-panel"
+                onClick={() => setShowSimulate((v) => !v)}
+              >
+                {Object.keys(overrides).length > 0 ? "Simulating device" : "Simulate device"}
               </Button>
             </div>
           </div>
@@ -164,8 +190,39 @@ export function Console() {
               </div>
             </div>
           ) : null}
+
+          {showSimulate ? (
+            <SimulatePanel
+              device={device}
+              overrides={overrides}
+              onChange={setOverrides}
+              hysteresis={hysteresis}
+              pinned={pinned}
+              onResetSuggestions={resetSuggestions}
+            />
+          ) : null}
+
+          {proposal ? (
+            <ProposalBanner
+              proposal={proposal}
+              onAccept={accept}
+              onDecline={() => {
+                decline();
+                focusMain();
+              }}
+              onUndo={() => {
+                undo();
+                focusMain();
+              }}
+              onClose={() => {
+                closeBanner();
+                focusMain();
+              }}
+            />
+          ) : null}
         </div>
       }
+      frameWidth={overrides.viewport?.w}
       footer={
         plan.drawer.length > 0 ? (
           <section

@@ -18,6 +18,7 @@ export function Shell({
   announcement,
   header,
   footer,
+  frameWidth,
 }: {
   plan: LayoutPlan;
   activeStage: number;
@@ -25,6 +26,8 @@ export function Shell({
   announcement: string;
   header: ReactNode;
   footer?: ReactNode;
+  /** When a narrower screen is being simulated, show the content at that width. */
+  frameWidth?: number;
 }) {
   const StageView = STAGE_VIEWS[plan.archetype];
   const Nav = NAV_VIEWS[plan.nav];
@@ -58,7 +61,12 @@ export function Shell({
 
       <div
         className="mx-auto flex w-full max-w-7xl flex-1 flex-col"
-        style={{ padding: "var(--pad)", gap: "var(--gap)" }}
+        data-simulated-width={frameWidth}
+        style={{
+          padding: "var(--pad)",
+          gap: "var(--gap)",
+          ...(frameWidth ? { maxWidth: frameWidth, outline: "1px dashed var(--border)", outlineOffset: -1 } : {}),
+        }}
       >
         {plan.nav !== "bottom-bar" ? <Nav plan={plan} activeStage={activeStage} onStage={onStage} /> : null}
 

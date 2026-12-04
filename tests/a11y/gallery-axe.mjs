@@ -23,6 +23,9 @@ const CONSOLE_CASES = [
   { name: "console · investigate (dark)", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: true },
   { name: "console · phone (focus flow)", chip: "Investigate today's failed transactions", viewport: { width: 390, height: 844 }, dark: false },
   { name: "console · dispute", chip: "Respond to a dispute", viewport: { width: 1280, height: 900 }, dark: false },
+  // Simulate panel open + a pending layout suggestion (T10), light and dark.
+  { name: "console · simulate + suggestion", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: false, simulateWidth: "390" },
+  { name: "console · simulate + suggestion (dark)", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: true, simulateWidth: "390" },
 ];
 
 const CASES = [
@@ -90,6 +93,11 @@ for (const testCase of CONSOLE_CASES) {
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: testCase.chip, exact: true }).click();
   await page.waitForTimeout(700);
+  if (testCase.simulateWidth) {
+    await page.getByRole("button", { name: "Simulate device" }).click();
+    await page.selectOption("#sim-width", testCase.simulateWidth);
+    await page.waitForSelector("[data-proposal]", { timeout: 5_000 });
+  }
 
   await page.addScriptTag({ path: AXE_PATH });
   const results = await page.evaluate(async () =>
