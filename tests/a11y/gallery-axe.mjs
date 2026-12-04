@@ -25,6 +25,9 @@ const CONSOLE_CASES = [
   { name: "console · dispute", chip: "Respond to a dispute", viewport: { width: 1280, height: 900 }, dark: false },
   // Simulate panel open + a pending layout suggestion (T10), light and dark.
   { name: "console · simulate + suggestion", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: false, simulateWidth: "390" },
+  // 60-second tour open (T16).
+  { name: "console · tour", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: false, openTour: true },
+  { name: "console · tour (dark, phone)", chip: "Investigate today's failed transactions", viewport: { width: 390, height: 844 }, dark: true, openTour: true },
   // Why panel (T13) and drawer reasons with "Show it" buttons (U2) open.
   { name: "console · why panel + drawer", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: false, openWhy: true },
   { name: "console · why panel + drawer (dark)", chip: "Investigate today's failed transactions", viewport: { width: 1440, height: 900 }, dark: true, openWhy: true },
@@ -134,8 +137,15 @@ for (const testCase of CONSOLE_CASES) {
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
   await page.waitForTimeout(1200);
+  // Narrow layouts fold the scenario chips behind a disclosure.
+  const more = page.getByText(/^Or start from a common task/);
+  if (await more.isVisible().catch(() => false)) await more.click();
   await page.getByRole("button", { name: testCase.chip, exact: true }).click();
   await page.waitForTimeout(700);
+  if (testCase.openTour) {
+    await page.getByRole("button", { name: "60-second tour" }).click();
+    await page.waitForSelector("#tour-panel");
+  }
   if (testCase.openWhy) {
     await page.getByRole("button", { name: "Why this layout?" }).click();
     await page.getByRole("button", { name: "Why not?" }).click();

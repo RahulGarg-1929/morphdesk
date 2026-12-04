@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { Button, cx } from "@/ui/primitives";
+import { getSpec } from "@/domains/payments-ops/registry";
 
 interface NavProps {
   plan: LayoutPlan;
@@ -23,7 +24,7 @@ export function Sidebar({ plan }: NavProps) {
                 className="inline-flex items-center rounded-[var(--radius)] border px-3"
                 style={{ minHeight: "var(--target)", fontSize: "var(--fs-small)", borderColor: "var(--border)" }}
               >
-                {node.id.replace(/-/g, " ")}
+                {getSpec(node.id)?.title ?? node.id}
               </a>
             </li>
           )),

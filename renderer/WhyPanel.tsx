@@ -159,7 +159,7 @@ export function WhyPanel({
       </ul>
 
       <details className="mt-3" style={{ fontSize: "var(--fs-small)" }}>
-        <summary className="cursor-pointer font-medium" style={{ minHeight: "var(--target)", display: "flex", alignItems: "center" }}>
+        <summary className="mdk-summary cursor-pointer font-medium" style={{ minHeight: "var(--target)", display: "flex", alignItems: "center" }}>
           Show the plan as JSON
         </summary>
         <pre

@@ -174,7 +174,7 @@ export default function BenchPage() {
               </table>
             </div>
             <details style={{ fontSize: "var(--fs-small)" }}>
-              <summary className="cursor-pointer" style={{ minHeight: 32, display: "flex", alignItems: "center" }}>
+              <summary className="mdk-summary cursor-pointer" style={{ minHeight: 32, display: "flex", alignItems: "center" }}>
                 Keyboard path, step by step (focus moves in brackets)
               </summary>
               <ul className="mt-1 list-disc pl-5">

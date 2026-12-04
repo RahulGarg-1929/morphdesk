@@ -49,6 +49,8 @@ const VARIANTS = {
     label: "MorphDesk",
     path: "/",
     steps: [
+      // On narrow screens the scenario chips are folded away; opening them is a counted step.
+      { what: "open common tasks", find: (p) => p.getByText(/^Or start from a common task/), optional: true },
       { what: "state the intent", find: (p) => p.getByRole("button", { name: "Investigate today's failed transactions", exact: true }) },
       { what: "select a failed transaction", find: (p) => p.locator('[data-morph-host="failed-tx-table"]').getByRole("button", { name: /^Investigate/ }).first() },
       {

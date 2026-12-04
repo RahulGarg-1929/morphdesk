@@ -43,6 +43,9 @@ for (const c of CASES) {
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
   await page.waitForTimeout(1000);
+  // Narrow layouts fold the scenario chips behind a disclosure.
+  const more = page.getByText(/^Or start from a common task/);
+  if (await more.isVisible().catch(() => false)) await more.click();
   await page.getByRole("button", { name: c.chip, exact: true }).click();
   await page.waitForTimeout(800);
   // Start from the top of the document, as a keyboard user arriving would.

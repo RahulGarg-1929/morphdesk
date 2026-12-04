@@ -238,3 +238,20 @@ body {
     animation: none !important;
   }
 }
+
+/* Disclosure caret. display:flex on <summary> drops the native marker, so
+   draw one; the empty alt text keeps screen readers from reading "▸". */
+summary.mdk-summary {
+  list-style: none;
+}
+summary.mdk-summary::-webkit-details-marker {
+  display: none;
+}
+summary.mdk-summary::before {
+  content: "▸" / "";
+  display: inline-block;
+  width: 1.1em;
+}
+details[open] > summary.mdk-summary::before {
+  content: "▾" / "";
+}

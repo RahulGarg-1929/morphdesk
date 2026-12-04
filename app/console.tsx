@@ -14,6 +14,7 @@ import { ContractBadge } from "@/renderer/ContractBadge";
 import { ProposalBanner } from "@/renderer/ProposalBanner";
 import { SimulatePanel, type Overrides } from "@/renderer/SimulatePanel";
 import { WhyPanel } from "@/renderer/WhyPanel";
+import { Tour } from "./tour";
 import { Button, controlStyle } from "@/ui/primitives";
 
 const SCENARIOS: { id: IntentPlan["intentId"]; text: string }[] = [
@@ -28,6 +29,8 @@ export function Console() {
   const device = useDeviceContext();
   const loadData = usePayments((s) => s.load);
   const dataStatus = usePayments((s) => s.status);
+  const dataError = usePayments((s) => s.error);
+  const [showTour, setShowTour] = useState(false);
 
   const {
     plan, contract, activeStage, history, pinned, lastAnnouncement, proposal, hysteresis,
@@ -175,6 +178,9 @@ export function Console() {
               </p>
             </div>
             <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
+              <Button ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
+                60-second tour
+              </Button>
               <ContractBadge contract={contract} extra={undoCheck({ history, plan })} />
               <Button onClick={undo} disabled={history.length === 0}>
                 Undo
@@ -221,9 +227,8 @@ export function Console() {
             </Button>
           </form>
 
-          <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
-            <span style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>Or start from:</span>
-            {SCENARIOS.map((s) => (
+          {(() => {
+            const chips = SCENARIOS.map((s) => (
               <Button
                 key={s.id}
                 variant={s.id === plan.inputs.intent.intentId ? "primary" : "secondary"}
@@ -232,8 +237,28 @@ export function Console() {
               >
                 {s.text}
               </Button>
-            ))}
-          </div>
+            ));
+            // On a narrow screen five chips would fill the first screen and push
+            // the content out of sight, so they fold away behind one control.
+            return plan.inputs.needs.situational.narrow ? (
+              <details>
+                <summary
+                  className="mdk-summary cursor-pointer font-medium"
+                  style={{ minHeight: "var(--target)", display: "flex", alignItems: "center", fontSize: "var(--fs-small)" }}
+                >
+                  Or start from a common task ({SCENARIOS.length})
+                </summary>
+                <div className="mt-1 flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
+                  {chips}
+                </div>
+              </details>
+            ) : (
+              <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
+                <span style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>Or start from:</span>
+                {chips}
+              </div>
+            );
+          })()}
 
           {clarify ? (
             <div role="status" className="rounded-[var(--radius)] border" style={{ borderColor: "var(--border)", padding: "calc(var(--pad) / 1.5)" }}>
@@ -251,6 +276,38 @@ export function Console() {
                 })}
               </div>
             </div>
+          ) : null}
+
+          {dataStatus === "error" ? (
+            <div role="alert" className="flex flex-wrap items-center justify-between rounded-[var(--radius)] border" style={{ borderColor: "var(--status-critical)", padding: "calc(var(--pad) / 1.2)", gap: "var(--gap)" }}>
+              <p style={{ fontSize: "var(--fs-small)" }}>
+                <strong>The data did not load.</strong> The layout still works; panels will stay empty until it does. ({dataError})
+              </p>
+              <Button onClick={() => void loadData()}>Try again</Button>
+            </div>
+          ) : null}
+
+          {showTour ? (
+            <Tour
+              onInvestigate={() => chooseIntent("investigate_failures", "Investigate today's failed transactions")}
+              // Not opening the Simulate panel keeps the suggestion banner the
+              // next thing after the tour for a keyboard user.
+              onPhone={() => setOverrides({ viewport: { w: 390, h: 844 }, pointer: "coarse" })}
+              onWhy={() => setShowWhy(true)}
+              onStartOver={() => {
+                setOverrides({});
+                setShowWhy(false);
+                setShowSimulate(false);
+                setPinned(false);
+                resetSuggestions();
+                closeBanner();
+                chooseIntent("monitor_overview", "Show me everything");
+              }}
+              onClose={() => {
+                setShowTour(false);
+                requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-controls="tour-panel"]')?.focus());
+              }}
+            />
           ) : null}
 
           {showWhy ? (

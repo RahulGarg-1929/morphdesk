@@ -25,7 +25,8 @@ import { ActionLog, GlobalSearch, QuickExport } from "./components/globals";
 export const REGISTRY: ComponentSpec[] = [
   {
     id: "kpi-strip",
-    title: "Today at a glance",
+    // Not "today": the KPIs cover the most recent 500 transactions.
+    title: "At a glance",
     region: "primary",
     provides: ["kpis"],
     requires: [],
