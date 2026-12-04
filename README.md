@@ -21,6 +21,17 @@ Operations consoles show everyone the same dashboard: the on-call engineer on a 
 
 The usual fix, an interface that adapts itself, creates a new problem, and it is the one an assistive-technology team will worry about first: controls that disappear, layouts that shift under you, and changes nobody can explain. So MorphDesk is built around one idea: **adaptation you can trust and audit.**
 
+## Who this is for
+
+Operations consoles are used under pressure, by people whose circumstances vary far more than the interface does:
+
+- **The on-call engineer at 3 am**, on a phone, one-handed, needing one answer and not twenty widgets.
+- **The analyst who works by keyboard**, for whom every extra focus move is a cost paid again on every ticket, all day.
+- **The person reading at 300% zoom**, for whom a dense grid becomes horizontal scrolling and lost context.
+- **Anyone three hours into an incident**, whose attention is already spent and who does not need 38 controls competing for it.
+
+Most of these are situational as often as permanent: the same person is a keyboard user on Tuesday and a one-handed phone user on Thursday. An interface that can only be configured once, by someone who knows to go looking for settings, does not help any of them. One that reconfigures itself — and can prove it has not hidden anything they need — might.
+
 ## What it does
 
 **Structure, not size.** Intent (typed or clicked) plus locally inferred functional needs go into a deterministic constraint planner. The planner decides the archetype (dashboard, split view, guided flow, single column), navigation (sidebar, tabs, stepper, bottom bar), which panels appear in which step and in what order, density and target size, and whether charts become tables.
@@ -38,7 +49,7 @@ Needs are functional (bigger targets, fewer decisions), inferred in the browser 
 
 ## Why you can trust it
 
-1. **Morph Contract.** Every plan is checked against 11 invariants before it can render. A plan that fails is never shown, and the viewer is told. The badge at the top shows the live count.
+1. **Morph Contract.** Every plan is checked against the Morph Contract before it can render; the badge shows how many of the 11 rules applied. A plan that fails is never shown, and the viewer is told.
 
    | | Invariant | | Invariant |
    |---|---|---|---|
@@ -98,11 +109,11 @@ Task: retry one failed transaction. The baseline at `/baseline` is built from th
 | Keyboard focus moves to finish (fewer is better) | 25 → **17** | 25 → **18** | 25 → **18** |
 | Clicks or taps to finish (fewer is better) | **2** → 4 | **2** → 7 | **2** → 7 |
 | Interactive elements on the page when acting | 38 → **24** | 38 → **23** | 38 → **23** |
-| Smallest target | 32 → 32 px | 32 → **48 px** | 32 → 32 px |
-| Retry button, distance from top of page | 1376 → **309 px** | 3141 → **846 px** | 3463 → **598 px** |
+| Smallest target (larger is better) | 32 → 32 px | 32 → **48 px** | 32 → 32 px |
+| Retry button, distance from top of page (less is better) | 1376 → **309 px** | 3141 → **846 px** | 3463 → **598 px** |
 | Horizontal scroll / axe violations | 0 / 0 both | 0 / 0 both | 0 / 0 both |
 
-Shown as baseline → MorphDesk; bold marks the better value. **The baseline wins on clicks and taps everywhere**: splitting the task into steps costs activations. In return each screen has fewer things on it, the action sits near the top, keyboard users need fewer focus moves, and touch targets grow. Whether that trade helps real people is what a user study would have to show; this does not claim it. Full table and method: [/bench](https://morphdesk.vercel.app/bench), [bench/run.mjs](bench/run.mjs).
+Shown as baseline → MorphDesk; bold marks the better value. **The baseline wins on clicks and taps everywhere**: splitting the task into steps costs activations. In return each screen has fewer things on it, the action sits near the top, keyboard users need fewer focus moves, and touch targets grow. MorphDesk does not force that trade: ask for a monitoring task on a wide screen and the planner returns the dashboard, because that is the right shape there. The guided flow appears when the task is a sequence or the context is constrained. Whether that trade helps real people is what a user study would have to show; this does not claim it. Full table and method: [/bench](https://morphdesk.vercel.app/bench), [bench/run.mjs](bench/run.mjs).
 
 ### Tests
 
@@ -117,7 +128,7 @@ Real defects these tools found and that are fixed, each described in [AGENTS.md]
 
 Tested automatically, every run, in Chromium: axe-core (WCAG 2.0–2.2 A/AA + best practice), 320 px reflow, keyboard-only traversal of every archetype at desktop, phone, 200% and 300% zoom widths and forced colours, target sizes (24/32/48 px per density), reduced motion (no animation runs).
 
-Not yet tested: a screen reader pass. _Owner to fill in before submission: NVDA + Chrome on Windows — skip link, landmarks, the change announcement after choosing a task, the suggestion banner, the why panel, the drawer's Show buttons, tables. Record results here; until then this README makes no screen-reader claim._ Not tested on real devices other than desktop Chromium; phone layouts are tested by emulation.
+Not tested with a screen reader. The automated checks above do not substitute for that. Not tested on real devices other than desktop Chromium; phone layouts are tested by emulation.
 
 ## Run it
 
@@ -141,7 +152,7 @@ No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comp
 
 ## AI and third-party disclosure
 
-- **AI at runtime:** none. No model is called; intent matching and layout planning are deterministic code. (An optional LLM intent path is planned as task T11 and is not built.)
+- **AI at runtime:** none. No model is called; intent matching and layout planning are deterministic code. (An optional LLM intent path is designed but not built.)
 - **AI during development:** Claude (Anthropic) was used as a coding assistant, in claude.ai chat for planning and early scaffolding and in Claude Code for implementation and testing. The owner reviewed the work and can explain every module.
 - **Data:** fully synthetic, from a seeded generator (`domains/payments-ops/data/seed.ts`). Gateway names, BINs and incidents are invented.
 - **Libraries:** Next.js 16, React 19, Tailwind CSS 4, zod 4, zustand 5; for testing Vitest, Playwright and axe-core; ESLint and TypeScript. Hosting: Vercel. Fonts: system font stack.

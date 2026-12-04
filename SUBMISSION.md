@@ -1,14 +1,14 @@
 # SUBMISSION.md — SNH'26 submission kit
 
-Fields below mirror the Official Rules §Project Submission. Verify against the live Submit page on Dec 3 (it may differ). Drafts marked DRAFT — edit with real facts at the end; never claim anything untested.
+Fields below mirror the Official Rules §Project Submission. Never claim anything untested.
 
 ## Fields
 - **Participant / Registration ID, Track:** Rahul / <REG ID> / Web Development · Challenge SNH-WD-02 WebMorph
-- **Title (DRAFT):** MorphDesk — an interface that rebuilds its structure around what you're trying to do and what you need
-- **Problem statement (DRAFT):** Operational web apps show the same 20 widgets to everyone: an on-call engineer on a phone, a keyboard-only user, someone zoomed to 300%, a person overloaded mid-incident. Responsive CSS only resizes; the information hierarchy, navigation and interaction sequence stay wrong for the task and the person.
-- **Solution overview (DRAFT):** A payments-ops console whose UI is generated from a typed LayoutPlan. Intent (typed or inferred) and local functional needs feed a deterministic constraint planner that restructures hierarchy, navigation, sequence, density and controls. Changes are explainable, reversible and consent-based.
-- **Key features:** structural morphing (dashboard ↔ split ↔ guided flow ↔ single column) · deterministic intent matching (no LLM needed) · local functional-needs inference · Morph Contract: 11 invariants checked before every render, 2,500-plan fuzz with 0 violations · suggestion banner for inferred changes, undo, pin, hysteresis · focus kept + every change announced · why / why-not panel with tree diff, bring back any hidden panel, plan JSON export · simulate-a-device panel · reproducible proxy benchmark vs a fair baseline (/bench) · registry-driven domains.
-- **Tech stack:** Next.js 16, React 19, TypeScript, Tailwind 4, zod 4, zustand 5, Vitest, Playwright + axe-core, Vercel. No LLM at runtime (T11 not built; if it is built before freeze, update this line).
+- **Title:** MorphDesk
+- **Problem statement:** Operational web apps show the same 20 widgets to everyone: an on-call engineer on a phone, a keyboard-only user, someone zoomed to 300%, a person overloaded mid-incident. Responsive CSS only resizes; the information hierarchy, navigation and interaction sequence stay wrong for the task and the person.
+- **Solution overview:** An interface that rebuilds its structure around what you're trying to do and what you need. A payments-ops console whose UI is generated from a typed LayoutPlan. Intent (typed or inferred) and local functional needs feed a deterministic constraint planner that restructures hierarchy, navigation, sequence, density and controls. Changes are explainable, reversible and consent-based.
+- **Key features:** structural morphing (dashboard ↔ split ↔ guided flow ↔ single column) · deterministic intent matching (no LLM needed) · local functional-needs inference · Morph Contract checked before every render (the badge shows how many of the 11 rules applied), 2,500-plan fuzz with 0 violations · suggestion banner for inferred changes, undo, pin, hysteresis · focus kept + every change announced · why / why-not panel with tree diff, bring back any hidden panel, plan JSON export · simulate-a-device panel · reproducible proxy benchmark vs a fair baseline (/bench) · registry-driven domains.
+- **Tech stack:** Next.js 16, React 19, TypeScript, Tailwind 4, zod 4, zustand 5, Vitest, Playwright + axe-core, Vercel. No LLM at runtime; intent matching and layout planning are deterministic.
 - **Architecture/workflow:** Mermaid diagram from ARCHITECTURE.md §3 (also in README).
 - **Repo (public):** <URL> · **Live demo (no login):** <URL> · **Demo video:** <URL> · **Documentation:** README + ARCHITECTURE.md
 - **AI / model / dataset disclosure:** No AI model at runtime; intent matching and layout planning are deterministic code. AI coding assistant used during development: Claude (Anthropic), in claude.ai chat (planning, early scaffolding) and Claude Code (implementation, testing). Data: fully synthetic, seeded generator, no real data. Libraries: Next.js, React, Tailwind CSS, zod, zustand, Vitest, Playwright, axe-core. (Same text as README "AI and third-party disclosure".)
@@ -25,11 +25,11 @@ Fields below mirror the Official Rules §Project Submission. Verify against the 
 - 1:45–2:15 Why panel + tree diff.
 - 2:15–2:40 `/bench`: say "simulated proxy metrics".
 - 2:40–3:00 Architecture, scalability (new domain = registry), AI disclosure.
-Tips: keep captions on; no real personal data on screen. Say "simulated proxy metrics" and that the baseline wins on clicks. (Record an LLM-on version only if T11 ships.)
+Tips: keep captions on; no real personal data on screen. Say "simulated proxy metrics" and that the baseline wins on clicks.
 
 ## Pre-submit checklist (do Dec 5 night)
 - [ ] Repo public; README renders; commit history is real and incremental; no secrets in history (`git log -p | grep -i key`) · `.env.example` present
-- [ ] Live demo works in incognito, on phone, with no LLM key (fallback), in Chrome + Firefox
+- [ ] Live demo works in incognito, on phone, in Chrome + Firefox
 - [ ] Video plays without login; docs link opens
 - [ ] AI/model/dataset disclosure complete and truthful; I can explain every module
 - [ ] Backups: zip of repo + video + screenshots; second git remote
