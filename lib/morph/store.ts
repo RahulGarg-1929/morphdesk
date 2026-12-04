@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import { flushSync } from "react-dom";
 import type { LayoutPlan } from "@/lib/schema";
 import { checkContract, safePlan, type Check, type ContractResult } from "@/lib/planner/validate";
 import {
@@ -31,7 +32,12 @@ export interface MorphState {
   lastAnnouncement: string;
   proposal: Proposal | null;
   hysteresis: Hysteresis;
-  apply: (plan: LayoutPlan, cause: "explicit" | InferredCause) => void;
+  /**
+   * `extra` is merged into the same update. With a View Transition the update
+   * runs a frame later, so anything that must change together with the plan
+   * has to travel with it rather than be set afterwards.
+   */
+  apply: (plan: LayoutPlan, cause: "explicit" | InferredCause, extra?: Partial<MorphState>) => void;
   /** Entry point for inferred changes: applies, proposes or ignores per §8. */
   offer: (plan: LayoutPlan, cause: InferredCause, now?: number) => void;
   accept: () => void;
@@ -87,6 +93,28 @@ function restoreFocus(key: string | null | undefined) {
   });
 }
 
+/**
+ * Swaps layouts with a View Transition when the browser supports it and the
+ * viewer has not asked for reduced motion; otherwise instantly. Focus is
+ * restored only after the new DOM exists.
+ */
+function morphTo(next: LayoutPlan, update: () => void, focusKey: string | null | undefined) {
+  const doc = typeof document === "undefined" ? null : (document as Document & { startViewTransition?: (cb: () => void) => unknown });
+  const reduced =
+    next.a11y.motion === "reduced" || (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  if (!doc?.startViewTransition || reduced) {
+    update();
+    restoreFocus(focusKey);
+    return;
+  }
+  doc.startViewTransition(() => {
+    // The transition snapshots the DOM when this returns, so React must
+    // have rendered the new plan synchronously by then.
+    flushSync(update);
+    restoreFocus(focusKey);
+  });
+}
+
 export const useMorph = create<MorphState>((set, get) => ({
   plan: null,
   contract: null,
@@ -97,7 +125,7 @@ export const useMorph = create<MorphState>((set, get) => ({
   proposal: null,
   hysteresis: freshHysteresis(),
 
-  apply: (candidate, cause) => {
+  apply: (candidate, cause, extra) => {
     const state = get();
     if (state.pinned && cause !== "explicit") return;
     const previous = state.plan;
@@ -114,7 +142,7 @@ export const useMorph = create<MorphState>((set, get) => ({
       return;
     }
     const focusKey = captureFocusKey();
-    set({
+    morphTo(plan, () => set({
       plan,
       contract,
       // An explicit change is planned with the current context, so any
@@ -123,8 +151,8 @@ export const useMorph = create<MorphState>((set, get) => ({
       activeStage: 0,
       history: previous ? [previous, ...state.history].slice(0, 20) : state.history,
       lastAnnouncement: describe(plan, previous),
-    });
-    restoreFocus(focusKey);
+      ...extra,
+    }), focusKey);
   },
 
   offer: (candidate, cause, now = Date.now()) => {
@@ -158,8 +186,7 @@ export const useMorph = create<MorphState>((set, get) => ({
     const proposal = get().proposal;
     if (!proposal || proposal.status !== "proposed") return;
     // Accepting is consent, so it applies like an explicit request.
-    get().apply(proposal.plan, "explicit");
-    if (get().plan?.id === proposal.plan.id) set({ proposal: { ...proposal, status: "applied" } });
+    get().apply(proposal.plan, "explicit", { proposal: { ...proposal, status: "applied" } });
   },
 
   decline: (now = Date.now()) => {
@@ -187,15 +214,14 @@ export const useMorph = create<MorphState>((set, get) => ({
     const accepted = get().proposal;
     if (accepted?.status === "applied") set({ hysteresis: dismiss(get().hysteresis, accepted.cause, now) });
     const focusKey = captureFocusKey();
-    set({
+    morphTo(previous, () => set({
       proposal: null,
       plan: previous,
       contract: checkContract(previous),
       history: rest,
       activeStage: 0,
       lastAnnouncement: "Previous layout restored.",
-    });
-    restoreFocus(focusKey);
+    }), focusKey);
   },
 
   setStage: (index) => set({ activeStage: index }),

@@ -15,7 +15,12 @@ export function ComponentHost({ node, preferTables }: { node: ComponentRef; pref
       data-morph-host={node.id}
       data-emphasis={node.emphasis}
       className="min-w-0"
-      style={{ gridColumn: node.emphasis === "primary" ? "1 / -1" : undefined }}
+      style={{
+        gridColumn: node.emphasis === "primary" ? "1 / -1" : undefined,
+        // Lets a morph animate each panel from its old place to its new one.
+        // Safe because invariant I7 places every component exactly once.
+        viewTransitionName: `mk-${node.id}`,
+      }}
     >
       <Component density={node.density} preferTables={preferTables} />
     </div>
