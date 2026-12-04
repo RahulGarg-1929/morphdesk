@@ -75,7 +75,7 @@ for (const path of [".next", "next-env.d.ts"]) rmSync(path, { recursive: true, f
 for (const [label, command] of [
   ["typecheck", "npm run typecheck"],
   ["lint", "npm run lint"],
-  ["unit tests", "npx vitest run --silent=false"],
+  ["unit tests", "node scripts/vitest.mjs run --silent=false"],
 ]) {
   const step = await run(label, command);
   // The fuzz count is a measured number we quote; surface it on success too.
