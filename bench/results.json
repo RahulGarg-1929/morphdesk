@@ -1,0 +1,280 @@
+{
+  "generatedAt": "2026-12-04T20:32:07.002Z",
+  "commit": "0d4e6f4",
+  "task": "Retry one failed transaction",
+  "disclaimer": "Simulated proxy metrics from a scripted Chromium session. Not a user study.",
+  "profiles": [
+    {
+      "id": "desktop",
+      "label": "Desktop, 1440×900"
+    },
+    {
+      "id": "phone",
+      "label": "Phone, 390×844, touch"
+    },
+    {
+      "id": "reflow",
+      "label": "320 CSS px wide (same layout width as 400% zoom at 1280 px, WCAG 1.4.10)"
+    }
+  ],
+  "variants": {
+    "baseline": {
+      "label": "Baseline: fixed dashboard",
+      "path": "/baseline"
+    },
+    "morphdesk": {
+      "label": "MorphDesk",
+      "path": "/"
+    }
+  },
+  "results": [
+    {
+      "profile": "desktop",
+      "variant": "baseline",
+      "mode": "keyboard",
+      "tabs": 25,
+      "activations": 2,
+      "completed": true,
+      "trail": [
+        "select a failed transaction (7)",
+        "retry (18)"
+      ],
+      "interactive": 38,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 1242,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "desktop",
+      "variant": "morphdesk",
+      "mode": "keyboard",
+      "tabs": 16,
+      "activations": 4,
+      "completed": true,
+      "trail": [
+        "state the intent (9)",
+        "select a failed transaction (3)",
+        "go to the Resolution step (3)",
+        "retry (1)"
+      ],
+      "interactive": 23,
+      "smallestTargetPx": 48,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 427,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "desktop",
+      "variant": "baseline",
+      "mode": "pointer",
+      "tabs": null,
+      "activations": 2,
+      "completed": true,
+      "trail": [
+        "select a failed transaction",
+        "retry"
+      ],
+      "interactive": 38,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 1242,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "desktop",
+      "variant": "morphdesk",
+      "mode": "pointer",
+      "tabs": null,
+      "activations": 4,
+      "completed": true,
+      "trail": [
+        "state the intent",
+        "select a failed transaction",
+        "go to the Resolution step",
+        "retry"
+      ],
+      "interactive": 23,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 309,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "phone",
+      "variant": "baseline",
+      "mode": "keyboard",
+      "tabs": 25,
+      "activations": 2,
+      "completed": true,
+      "trail": [
+        "select a failed transaction (7)",
+        "retry (18)"
+      ],
+      "interactive": 38,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 3141,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "phone",
+      "variant": "morphdesk",
+      "mode": "keyboard",
+      "tabs": 16,
+      "activations": 6,
+      "completed": true,
+      "trail": [
+        "state the intent (9)",
+        "select a failed transaction (3)",
+        "Next (3)",
+        "Next (0)",
+        "Next (0)",
+        "retry (1)"
+      ],
+      "interactive": 21,
+      "smallestTargetPx": 48,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 826,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "phone",
+      "variant": "baseline",
+      "mode": "pointer",
+      "tabs": null,
+      "activations": 2,
+      "completed": true,
+      "trail": [
+        "select a failed transaction",
+        "retry"
+      ],
+      "interactive": 38,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 3141,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "phone",
+      "variant": "morphdesk",
+      "mode": "pointer",
+      "tabs": null,
+      "activations": 6,
+      "completed": true,
+      "trail": [
+        "state the intent",
+        "select a failed transaction",
+        "Next",
+        "Next",
+        "Next",
+        "retry"
+      ],
+      "interactive": 21,
+      "smallestTargetPx": 48,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 826,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "reflow",
+      "variant": "baseline",
+      "mode": "keyboard",
+      "tabs": 25,
+      "activations": 2,
+      "completed": true,
+      "trail": [
+        "select a failed transaction (7)",
+        "retry (18)"
+      ],
+      "interactive": 38,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 69,
+      "actionTopPx": 3275,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "reflow",
+      "variant": "morphdesk",
+      "mode": "keyboard",
+      "tabs": 16,
+      "activations": 6,
+      "completed": true,
+      "trail": [
+        "state the intent (9)",
+        "select a failed transaction (3)",
+        "Next (3)",
+        "Next (0)",
+        "Next (0)",
+        "retry (1)"
+      ],
+      "interactive": 21,
+      "smallestTargetPx": 48,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 971,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "reflow",
+      "variant": "baseline",
+      "mode": "pointer",
+      "tabs": null,
+      "activations": 2,
+      "completed": true,
+      "trail": [
+        "select a failed transaction",
+        "retry"
+      ],
+      "interactive": 38,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 69,
+      "actionTopPx": 3275,
+      "axeViolations": 0,
+      "axeRules": []
+    },
+    {
+      "profile": "reflow",
+      "variant": "morphdesk",
+      "mode": "pointer",
+      "tabs": null,
+      "activations": 6,
+      "completed": true,
+      "trail": [
+        "state the intent",
+        "select a failed transaction",
+        "Next",
+        "Next",
+        "Next",
+        "retry"
+      ],
+      "interactive": 21,
+      "smallestTargetPx": 32,
+      "targetsUnder24": 0,
+      "horizontalOverflowPx": 0,
+      "actionTopPx": 588,
+      "axeViolations": 0,
+      "axeRules": []
+    }
+  ]
+}

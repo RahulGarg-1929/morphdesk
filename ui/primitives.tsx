@@ -214,7 +214,11 @@ export function DataTable<T>({
   return (
     // A horizontally scrollable region is focusable so it can be scrolled by
     // keyboard; naming it means that stop is announced rather than silent.
-    <div className="min-w-0 overflow-x-auto" tabIndex={0} role="group" aria-label={caption}>
+    // `relative` makes it the containing block for the visually-hidden
+    // (position: absolute) text inside the table; without it that text
+    // escaped the scroller and gave the whole page a horizontal scrollbar at
+    // 320 px, failing WCAG 1.4.10 Reflow. Found by the benchmark.
+    <div className="relative min-w-0 overflow-x-auto" tabIndex={0} role="group" aria-label={caption}>
       <table className="w-full border-collapse" style={{ fontSize: "var(--fs-small)" }}>
         <caption className="mdk-visually-hidden">{caption}</caption>
         <thead>
@@ -266,13 +270,14 @@ export function DataTable<T>({
                 ))}
                 {onSelect ? (
                   <td className="border-b" style={{ borderColor: "var(--border)", padding: "calc(var(--pad) / 2)" }}>
-                    <Button
-                      variant="quiet"
-                      onClick={() => onSelect(row)}
-                      ariaLabel={`${selectLabel} ${key}`}
-                      ariaPressed={selected}
-                    >
-                      {selected ? "Selected" : selectLabel}
+                    {/* The name stays "Investigate tx_…" whether pressed or not: the
+                        visible word starts the name (WCAG 2.5.3) and a toggle's
+                        label must not change with its state; aria-pressed and
+                        the check mark show selection. */}
+                    <Button variant="quiet" onClick={() => onSelect(row)} ariaPressed={selected}>
+                      {selected ? <span aria-hidden="true">✓&nbsp;</span> : null}
+                      {selectLabel}
+                      <span className="mdk-visually-hidden"> {key}</span>
                     </Button>
                   </td>
                 ) : null}

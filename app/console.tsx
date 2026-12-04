@@ -39,6 +39,8 @@ export function Console() {
   /** Drawer items the viewer brought back for this task (U2). Reset per intent. */
   const [include, setInclude] = useState<string[]>([]);
   const [focusAfterMorph, setFocusAfterMorph] = useState<string | null>(null);
+  /** Set by an explicit intent change; cleared once focus has moved. */
+  const [focusStageFor, setFocusStageFor] = useState<IntentPlan["intentId"] | null>(null);
   const [text, setText] = useState("");
   const [intent, setIntent] = useState<IntentPlan>(() => matchIntent("Show me everything"));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
@@ -99,6 +101,19 @@ export function Console() {
     requestAnimationFrame(tryFocus);
   }, [focusAfterMorph, plan, activeStage, setStage]);
 
+  // After the viewer picks a task, the page they asked for replaces the old one,
+  // like a route change: move focus to its first heading so the next Tab is in
+  // the new content, not the rest of the header. Only for explicit requests;
+  // load and inferred changes never move focus.
+  useEffect(() => {
+    if (!focusStageFor || plan?.inputs.intent.intentId !== focusStageFor) return;
+    const raf = requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>("#morph-main [data-stage-heading]")?.focus();
+      setFocusStageFor(null);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [focusStageFor, plan]);
+
   const bringBack = (id: string) => {
     setInclude((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setFocusAfterMorph(id);
@@ -115,11 +130,13 @@ export function Console() {
     setClarify(undefined);
     setInclude([]);
     setIntent(resolved);
+    setFocusStageFor(resolved.intentId);
   };
 
   const chooseIntent = (id: IntentPlan["intentId"], label: string) => {
     setClarify(undefined);
     setInclude([]);
+    setFocusStageFor(id);
     setText(label);
     setIntent({ intentId: id, confidence: 1, slots: {}, source: "scenario" });
   };

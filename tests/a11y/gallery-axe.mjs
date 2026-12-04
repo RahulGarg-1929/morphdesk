@@ -85,6 +85,46 @@ for (const testCase of CASES) {
 }
 
 // --- Console: the real product surface, one scan per archetype.
+// WCAG 1.4.10 Reflow: no page-level horizontal scroll at 320 CSS px. A
+// visually-hidden span escaping a table scroller once broke this on every page.
+for (const path of ["/", "/baseline", "/gallery", "/bench"]) {
+  const context = await browser.newContext({ viewport: { width: 320, height: 720 } });
+  const page = await context.newPage();
+  await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1500);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (overflow > 0) {
+    failures += 1;
+    console.log(`FAIL  reflow 320px ${path}  (${overflow}px horizontal scroll)`);
+  } else {
+    console.log(`PASS  reflow 320px ${path}  (no horizontal scroll)`);
+  }
+  await context.close();
+}
+
+// Static pages: the benchmark report and the baseline it compares against.
+for (const [path, dark] of [["/bench", false], ["/bench", true], ["/baseline", false]]) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: dark ? "dark" : "light" });
+  const page = await context.newPage();
+  await page.goto(BASE + path, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1500);
+  await page.addScriptTag({ path: AXE_PATH });
+  const results = await page.evaluate(async () =>
+    // @ts-expect-error axe is injected above
+    await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } }),
+  );
+  const violations = results.violations.filter((v) => v.impact !== "minor" || v.id === "color-contrast");
+  const name = `page ${path}${dark ? " (dark)" : ""}`;
+  if (violations.length === 0) console.log(`PASS  ${name}  (${results.passes.length} checks passed)`);
+  else {
+    failures += violations.length;
+    console.log(`FAIL  ${name}`);
+    for (const v of violations) console.log(`      [${v.impact}] ${v.id}: ${v.help}
+        ${v.nodes[0]?.target.join(" ")}`);
+  }
+  await context.close();
+}
+
 for (const testCase of CONSOLE_CASES) {
   const context = await browser.newContext({
     colorScheme: testCase.dark ? "dark" : "light",
