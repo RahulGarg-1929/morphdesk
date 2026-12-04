@@ -38,7 +38,7 @@ MorphDesk: a payments-operations console (synthetic data) whose whole UI is gene
   2. **Why / Why-not** — the why-panel explains what changed, and clicking any drawer item explains why it is *not* on screen and how to reach it (task U2, extends T13).
   3. **One plan, second renderer** — the same `LayoutPlan` spoken as a linear audio guide via Web Speech API. Ties to SpectoV's AR/VR work without overclaiming. **Stretch only** (task S3); do not start it unless T01–T13 are green on Day 3 morning.
   Honest limit, stated in the README: the fuzz proves our own rules hold, not that real users perform better.
-- **D-10 Definition of done** — a task is only ticked when: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass **from a clean state** (`rm -rf .next next-env.d.ts` first — CI uses a fresh checkout, and a stale `.next` once hid a real type error); new logic has new tests; any UI task also passes `npm run test:a11y` and a keyboard-only check. Never tick a task on "it compiles".
+- **D-10 Definition of done** — a task is ticked only when `npm run verify` passes. That is the rule, not a suggestion: it runs typecheck, lint, unit tests, a production build and the real-browser axe scan, all from a clean state (CI uses a fresh checkout, and a stale `.next` once hid a real type error). `npm run verify -- quick` skips the build and the browser scan for fast loops, but the full run must pass before ticking. New logic needs new tests. UI work also needs a keyboard-only check by hand. Never tick a task on "it compiles".
 
 ## 6. Repo map (target)
 ```
@@ -52,8 +52,13 @@ AGENTS.md CLAUDE.md ARCHITECTURE.md TASKS.md SUBMISSION.md README.md
 ```
 
 ## 7. Commands
-`npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run bench` (T14, not yet)
-`npm run test:a11y` — real-browser axe scan. Needs a server: `npm run build && npx next start -p 3123`, then `node tests/a11y/gallery-axe.mjs http://localhost:3123`. Covers 3 densities × light / raised-contrast / dark. Colour-contrast results are only meaningful in a real browser, so this is not a jsdom test and is not in CI yet (CI has no browser; wire it in T14).
+**`npm run verify`** — the definition of done (D-10). Clean typecheck + lint + unit tests + production build + real-browser axe scan, with its own server on a free port. ~45s.
+**`npm run verify -- quick`** — typecheck + lint + unit tests only. ~10s. For fast loops, not for ticking a task.
+
+Individually: `npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run bench` (T14, not yet).
+`npm run test:a11y` needs a server already running; `npm run verify` handles that for you.
+
+**First-time setup on a new machine:** `npm install`, then `npm i -D playwright` and `npx playwright install chromium` (the axe scan drives a real browser; colour-contrast results are meaningless without one).
 
 ### Test layers (all must stay green to the end)
 unit (Vitest) → registry consistency → invariants + fuzz (U1/T08) → golden plans (T08) → real-browser axe (`test:a11y`) → Playwright keyboard e2e (T14) → benchmark (T14) → manual screen-reader pass (T15).
@@ -85,4 +90,17 @@ Final rehearsal, Dec 5 evening: cold start the live URL in incognito, on a phone
 - 2026-12-03 — Claude (claude.ai chat): chose WD-02, domain payments-ops; wrote AGENTS.md, CLAUDE.md, ARCHITECTURE.md, TASKS.md, SUBMISSION.md. No code written. Next: T01.
 
 ## 11. New agent — first 5 minutes
-1. Read this file. 2. `git log --oneline -20` and `git status`. 3. Read TASKS.md and find the first `[~]`/`[ ]`. 4. `npm run typecheck && npm test` (if repo exists). 5. Continue; log before stopping.
+1. Read this file, then TASKS.md; find the first `[~]` or `[ ]`.
+2. `git log --oneline -10` and `git status`.
+3. `npm run verify` — confirm the repo is green **before** changing anything, so any failure you see later is yours.
+4. Do the task. Keep commits small; `main` stays deployable.
+5. `npm run verify` again. Only then tick it in TASKS.md and add a Handoff log entry here.
+
+## 12. How this project has actually found its bugs
+Tests passing has not meant the thing worked. Every real defect so far came from building it, running it in a real browser, and looking at the result:
+- axe in a real browser found white-on-blue at 3.43:1 in dark mode (jsdom cannot see colour contrast).
+- axe found two landmarks sharing a name, because panels were `<section aria-labelledby>`; they are `role="group"` now.
+- A 2500-case fuzz found 438 plans where a step preceded the step producing its input.
+- Driving the page with Playwright found the morph stealing keyboard focus on load, pushing the skip link to the 20th tab stop.
+- A controller test found a contract-rejected morph being silently ignored with nothing announced.
+So: after any UI change, run `npm run verify`, then actually open the page and tab through it. Screenshot it if you can. Do not assume green tests mean it works.
