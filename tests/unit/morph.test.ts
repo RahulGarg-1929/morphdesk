@@ -28,6 +28,26 @@ describe("morph controller", () => {
     expect(announcement).toMatch(/undo/i);
   });
 
+  it("counts every announcement, so the same sentence twice is still spoken", () => {
+    useMorph.getState().apply(planFor("monitor_overview"), "explicit");
+    useMorph.getState().apply(planFor("investigate_failures"), "explicit");
+    const before = useMorph.getState().announceSeq;
+    useMorph.getState().undo();
+    useMorph.getState().apply(planFor("investigate_failures"), "explicit");
+    useMorph.getState().undo();
+    const s = useMorph.getState();
+    expect(s.lastAnnouncement).toBe("Previous layout restored.");
+    expect(s.announceSeq).toBe(before + 3);
+  });
+
+  it("a re-offered suggestion is not announced again", () => {
+    useMorph.getState().apply(planFor("investigate_failures"), "explicit");
+    useMorph.getState().offer(planFor("investigate_failures", phone), "device");
+    const seq = useMorph.getState().announceSeq;
+    useMorph.getState().offer(planFor("investigate_failures", phone), "device");
+    expect(useMorph.getState().announceSeq).toBe(seq);
+  });
+
   it("undo restores the previous plan exactly", () => {
     const first = planFor("monitor_overview");
     useMorph.getState().apply(first, "explicit");

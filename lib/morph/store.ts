@@ -30,6 +30,8 @@ export interface MorphState {
   /** Blocks changes that the viewer did not ask for. */
   pinned: boolean;
   lastAnnouncement: string;
+  /** Bumped with every announcement, so saying the same sentence twice is still a change. */
+  announceSeq: number;
   proposal: Proposal | null;
   hysteresis: Hysteresis;
   /**
@@ -122,6 +124,7 @@ export const useMorph = create<MorphState>((set, get) => ({
   history: [],
   pinned: false,
   lastAnnouncement: "",
+  announceSeq: 0,
   proposal: null,
   hysteresis: freshHysteresis(),
 
@@ -134,7 +137,7 @@ export const useMorph = create<MorphState>((set, get) => ({
     if (usedFallback) {
       // The viewer asked for something and it was refused: say so rather than
       // appearing to ignore them.
-      set({ contract, lastAnnouncement: "That layout failed its safety checks, so the previous one was kept." });
+      set({ contract, lastAnnouncement: "That layout failed its safety checks, so the previous one was kept.", announceSeq: state.announceSeq + 1 });
       return;
     }
     if (previous && plan.id === previous.id) {
@@ -151,6 +154,7 @@ export const useMorph = create<MorphState>((set, get) => ({
       activeStage: 0,
       history: previous ? [previous, ...state.history].slice(0, 20) : state.history,
       lastAnnouncement: describe(plan, previous),
+      announceSeq: get().announceSeq + 1,
       ...extra,
     }), focusKey);
   },
@@ -179,6 +183,7 @@ export const useMorph = create<MorphState>((set, get) => ({
     set({
       proposal: { ...summary, plan: candidate, cause, status: "proposed" },
       lastAnnouncement: isNew ? `${summary.headline} Nothing changes unless you choose Switch layout.` : state.lastAnnouncement,
+      announceSeq: isNew ? state.announceSeq + 1 : state.announceSeq,
     });
   },
 
@@ -201,6 +206,7 @@ export const useMorph = create<MorphState>((set, get) => ({
         !after.open && after.why === "stopped"
           ? "Kept the current layout. No more suggestions of this kind this session."
           : "Kept the current layout.",
+      announceSeq: get().announceSeq + 1,
     });
   },
 
@@ -221,6 +227,7 @@ export const useMorph = create<MorphState>((set, get) => ({
       history: rest,
       activeStage: 0,
       lastAnnouncement: "Previous layout restored.",
+      announceSeq: get().announceSeq + 1,
     }), focusKey);
   },
 

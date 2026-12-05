@@ -10,6 +10,7 @@ import { INTENTS, getIntentDef } from "@/domains/payments-ops/intents";
 import { getSpec } from "@/domains/payments-ops/registry";
 import { usePayments } from "@/domains/payments-ops/store";
 import { Shell } from "@/renderer/Shell";
+import { announce } from "@/renderer/LiveRegion";
 import { ContractBadge } from "@/renderer/ContractBadge";
 import { ProposalBanner } from "@/renderer/ProposalBanner";
 import { SimulatePanel, type Overrides } from "@/renderer/SimulatePanel";
@@ -33,7 +34,7 @@ export function Console() {
   const [showTour, setShowTour] = useState(false);
 
   const {
-    plan, contract, activeStage, history, pinned, lastAnnouncement, proposal, hysteresis,
+    plan, contract, activeStage, history, pinned, lastAnnouncement, announceSeq, proposal, hysteresis,
     apply, offer, accept, decline, closeBanner, resetSuggestions, undo, setStage, setPinned,
   } = useMorph();
   const [overrides, setOverrides] = useState<Overrides>({});
@@ -57,6 +58,17 @@ export function Console() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  // Speak each announcement once, after the commit that caused it. The region
+  // itself lives in the root layout; announce() sets its text a task later.
+  const spoken = useRef("");
+  useEffect(() => {
+    const key = dataStatus === "ready" ? `seq:${announceSeq}` : `data:${dataStatus}`;
+    if (spoken.current === key) return;
+    spoken.current = key;
+    const text = dataStatus === "ready" ? lastAnnouncement : dataStatus === "loading" ? "Loading data…" : "";
+    if (text) announce(text);
+  }, [dataStatus, announceSeq, lastAnnouncement]);
 
   // Replan whenever the intent or the context changes. A new intent was asked
   // for, so it applies. A context change was not, so it is offered: the
@@ -165,7 +177,6 @@ export function Console() {
       plan={plan}
       activeStage={activeStage}
       onStage={setStage}
-      announcement={dataStatus === "ready" ? lastAnnouncement : "Loading data…"}
       header={
         <div className="mx-auto flex w-full max-w-7xl flex-col" style={{ gap: "var(--gap)" }}>
           <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>

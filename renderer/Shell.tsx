@@ -7,15 +7,15 @@ import { NAV_VIEWS } from "./nav";
 import { ComponentHost } from "./ComponentHost";
 
 /**
- * The frame every plan renders into. It owns the three things that must never
- * vary with the layout: the skip link, the landmarks, and the announcement
- * region that tells a screen-reader user what just changed.
+ * The frame every plan renders into. It owns the things that must never vary
+ * with the layout: the skip link and the landmarks. The announcement
+ * region is deliberately not here: it lives in the root layout (LiveRegion),
+ * so a morph can never re-create it.
  */
 export function Shell({
   plan,
   activeStage,
   onStage,
-  announcement,
   header,
   footer,
   frameWidth,
@@ -23,7 +23,6 @@ export function Shell({
   plan: LayoutPlan;
   activeStage: number;
   onStage: (index: number) => void;
-  announcement: string;
   header: ReactNode;
   footer?: ReactNode;
   /** When a narrower screen is being simulated, show the content at that width. */
@@ -46,11 +45,6 @@ export function Shell({
       <a href="#morph-main" className="mdk-skip-link">
         Skip to content
       </a>
-
-      {/* Announcements are never visual-only: this is how a morph is heard. */}
-      <p aria-live="polite" role="status" className="mdk-visually-hidden">
-        {announcement}
-      </p>
 
       <header
         className="border-b"
