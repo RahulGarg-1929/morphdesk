@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { useMorph, undoCheck } from "@/lib/morph/store";
+import { describe as describeChange, useMorph, undoCheck } from "@/lib/morph/store";
 import { buildPlan } from "@/lib/planner/plan";
+import { matchIntent } from "@/lib/intent/matcher";
 import { ctx, desktop, phone } from "../helpers";
 import type { IntentPlan, LayoutPlan } from "@/lib/schema";
 
@@ -38,6 +39,41 @@ describe("morph controller", () => {
     const s = useMorph.getState();
     expect(s.lastAnnouncement).toBe("Previous layout restored.");
     expect(s.announceSeq).toBe(before + 3);
+  });
+
+  // From an NVDA pass: choosing a task, then pressing Enter on the same words
+  // in the field, was announced as "Layout changed … 0 panels added, 0 moved"
+  // and added an Undo step that restored an identical screen.
+  it("asking again for what is already showing changes nothing and says so", () => {
+    useMorph.getState().apply(planFor("monitor_overview"), "explicit");
+    useMorph.getState().apply(planFor("investigate_failures"), "explicit");
+    const { plan: shown, history } = useMorph.getState();
+    // What the field holds after the scenario button, submitted with Enter.
+    const typed = buildPlan({ intent: matchIntent("Investigate failed transactions"), context: desktop });
+    expect(typed.id).not.toBe(shown!.id); // different inputs, same screen
+    useMorph.getState().apply(typed, "explicit");
+    const s = useMorph.getState();
+    expect(s.history).toEqual(history);
+    expect(s.lastAnnouncement).toBe("Already showing that: split detail, 4 steps.");
+    s.undo();
+    expect(useMorph.getState().plan?.archetype).toBe("dashboard");
+  });
+
+  it("an invisible change from the device is applied silently", () => {
+    useMorph.getState().apply(planFor("investigate_failures"), "explicit");
+    const seq = useMorph.getState().announceSeq;
+    const same = buildPlan({ intent: intent("investigate_failures"), context: ctx({ viewport: { w: 1439, h: 900 } }) });
+    useMorph.getState().apply(same, "device");
+    expect(useMorph.getState().announceSeq).toBe(seq);
+    expect(useMorph.getState().history).toHaveLength(0);
+  });
+
+  it("a spacing-only change is described as one, not as a layout change", () => {
+    const from = planFor("investigate_failures");
+    const to = planFor("investigate_failures", ctx({ keyboardOnly: true }));
+    expect(to.density).not.toBe(from.density);
+    expect(describeChange(to, from)).toMatch(/^Same layout, now with spacious spacing and \d+ pixel targets\. Press undo to go back\.$/);
+    expect(describeChange(to, from)).not.toMatch(/0 panels/);
   });
 
   it("a re-offered suggestion is not announced again", () => {

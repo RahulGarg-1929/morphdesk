@@ -9,6 +9,7 @@ import {
   freshHysteresis,
   gate,
   isStructuralChange,
+  looksSame,
   summarize,
   type Hysteresis,
   type InferredCause,
@@ -51,16 +52,37 @@ export interface MorphState {
   setPinned: (pinned: boolean) => void;
 }
 
-/** Summary used for the screen-reader announcement after a morph. */
-function describe(plan: LayoutPlan, previous: LayoutPlan | null): string {
+const shapeOf = (plan: LayoutPlan) => {
   const steps = plan.stages.length;
-  const shape = `${plan.archetype.replace("-", " ")}, ${steps} step${steps === 1 ? "" : "s"}`;
-  if (!previous) return `Layout ready: ${shape}.`;
+  return `${plan.archetype.replace("-", " ")}, ${steps} step${steps === 1 ? "" : "s"}`;
+};
+
+/**
+ * Summary used for the screen-reader announcement after a morph. Says only
+ * what actually changed: an NVDA pass heard "Layout changed to split detail,
+ * 4 steps. 0 panels added, 0 moved to the drawer" for a change nobody could see.
+ */
+export function describe(plan: LayoutPlan, previous: LayoutPlan | null): string {
+  if (!previous) return `Layout ready: ${shapeOf(plan)}.`;
+  if (!isStructuralChange(previous, plan)) {
+    const changes: string[] = [];
+    if (plan.density !== previous.density) changes.push(`${plan.density} spacing`);
+    if (plan.a11y.minTargetPx !== previous.a11y.minTargetPx) changes.push(`${plan.a11y.minTargetPx} pixel targets`);
+    if (plan.a11y.contrast !== previous.a11y.contrast) changes.push(plan.a11y.contrast === "high" ? "higher contrast" : "standard contrast");
+    if (plan.a11y.motion !== previous.a11y.motion) changes.push(plan.a11y.motion === "reduced" ? "animations off" : "animations on");
+    const list = changes.length > 1 ? `${changes.slice(0, -1).join(", ")} and ${changes.at(-1)}` : changes[0];
+    return `Same layout, now with ${list}. Press undo to go back.`;
+  }
   const before = new Set(previous.stages.flatMap((s) => s.components.map((c) => c.id)));
   const after = new Set(plan.stages.flatMap((s) => s.components.map((c) => c.id)));
   const added = [...after].filter((id) => !before.has(id)).length;
   const removed = [...before].filter((id) => !after.has(id)).length;
-  return `Layout changed to ${shape}. ${added} panel${added === 1 ? "" : "s"} added, ${removed} moved to the drawer. Press undo to go back.`;
+  const moves = [
+    added ? `${added} panel${added === 1 ? "" : "s"} added` : "",
+    removed ? `${removed} moved to the drawer` : "",
+    plan.a11y.preferTables !== previous.a11y.preferTables ? (plan.a11y.preferTables ? "charts shown as tables" : "charts shown as charts") : "",
+  ].filter(Boolean);
+  return `Layout changed to ${shapeOf(plan)}.${moves.length ? ` ${moves.join(", ")}.` : ""} Press undo to go back.`;
 }
 
 /**
@@ -100,8 +122,21 @@ function restoreFocus(key: string | null | undefined) {
  * viewer has not asked for reduced motion; otherwise instantly. Focus is
  * restored only after the new DOM exists.
  */
+let settled: Promise<void> = Promise.resolve();
+
+/**
+ * Resolves when the latest morph has finished on screen, view transition
+ * included. Announcements wait for it: during a transition the browser is
+ * showing snapshots, and text that changes then may be re-exposed to a screen
+ * reader when the transition ends.
+ */
+export const morphSettled = () => settled;
+
 function morphTo(next: LayoutPlan, update: () => void, focusKey: string | null | undefined) {
-  const doc = typeof document === "undefined" ? null : (document as Document & { startViewTransition?: (cb: () => void) => unknown });
+  const doc =
+    typeof document === "undefined"
+      ? null
+      : (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<unknown> } });
   const reduced =
     next.a11y.motion === "reduced" || (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   if (!doc?.startViewTransition || reduced) {
@@ -109,12 +144,16 @@ function morphTo(next: LayoutPlan, update: () => void, focusKey: string | null |
     restoreFocus(focusKey);
     return;
   }
-  doc.startViewTransition(() => {
+  const transition = doc.startViewTransition(() => {
     // The transition snapshots the DOM when this returns, so React must
     // have rendered the new plan synchronously by then.
     flushSync(update);
     restoreFocus(focusKey);
   });
+  settled = transition.finished.then(
+    () => undefined,
+    () => undefined,
+  );
 }
 
 export const useMorph = create<MorphState>((set, get) => ({
@@ -140,8 +179,19 @@ export const useMorph = create<MorphState>((set, get) => ({
       set({ contract, lastAnnouncement: "That layout failed its safety checks, so the previous one was kept.", announceSeq: state.announceSeq + 1 });
       return;
     }
-    if (previous && plan.id === previous.id) {
-      set({ contract });
+    // Nothing visible would change (often the same task asked for again, by
+    // typing it after choosing it). Keep the plan current, but do not animate,
+    // add an undo step that would restore an identical screen, or announce a
+    // change. Someone who asked gets told it is already showing.
+    if (previous && (plan.id === previous.id || looksSame(previous, plan))) {
+      set({
+        plan,
+        contract,
+        ...(cause === "explicit"
+          ? { lastAnnouncement: `Already showing that: ${shapeOf(plan)}.`, announceSeq: state.announceSeq + 1 }
+          : {}),
+        ...extra,
+      });
       return;
     }
     const focusKey = captureFocusKey();

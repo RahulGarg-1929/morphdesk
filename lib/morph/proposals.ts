@@ -63,6 +63,22 @@ export function isStructuralChange(from: LayoutPlan, to: LayoutPlan): boolean {
   return structure(from) !== structure(to);
 }
 
+/**
+ * True when nothing the viewer can see or hear would differ: same structure
+ * and same spacing, targets, contrast and motion. Two such plans can still
+ * have different ids, because the id also hashes how the plan was asked for
+ * (a scenario button and the same words typed are different inputs).
+ */
+export function looksSame(from: LayoutPlan, to: LayoutPlan): boolean {
+  return (
+    !isStructuralChange(from, to) &&
+    from.density === to.density &&
+    from.a11y.minTargetPx === to.a11y.minTargetPx &&
+    from.a11y.contrast === to.a11y.contrast &&
+    from.a11y.motion === to.a11y.motion
+  );
+}
+
 export interface ProposalSummary {
   /** The target layout in words, e.g. "focus flow, 4 steps, spacious spacing". */
   shape: string;

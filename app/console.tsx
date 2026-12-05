@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ContextSnapshot, IntentPlan } from "@/lib/schema";
 import { buildPlan } from "@/lib/planner/plan";
 import { matchIntent } from "@/lib/intent/matcher";
-import { useMorph, undoCheck } from "@/lib/morph/store";
+import { useMorph, undoCheck, morphSettled } from "@/lib/morph/store";
 import { SSR_CONTEXT, useDeviceContext } from "@/lib/signals/context";
 import { INTENTS, getIntentDef } from "@/domains/payments-ops/intents";
 import { getSpec } from "@/domains/payments-ops/registry";
@@ -67,7 +67,7 @@ export function Console() {
     if (spoken.current === key) return;
     spoken.current = key;
     const text = dataStatus === "ready" ? lastAnnouncement : dataStatus === "loading" ? "Loading data…" : "";
-    if (text) announce(text);
+    if (text) announce(text, morphSettled());
   }, [dataStatus, announceSeq, lastAnnouncement]);
 
   // Replan whenever the intent or the context changes. A new intent was asked

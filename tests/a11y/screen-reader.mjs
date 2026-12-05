@@ -40,6 +40,18 @@ const check = (name, ok, detail = "") => {
 
 async function open(viewport = { width: 1440, height: 900 }) {
   const context = await browser.newContext({ viewport, reducedMotion: "no-preference" });
+  // Record when each view transition finishes, to check announcements wait for it.
+  await context.addInitScript(() => {
+    window.__vtDone = [];
+    const start = document.startViewTransition?.bind(document);
+    if (!start) return;
+    document.startViewTransition = (cb) => {
+      const t = start(cb);
+      const done = () => window.__vtDone.push(performance.now());
+      t.finished.then(done, done);
+      return t;
+    };
+  });
   const page = await context.newPage();
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
@@ -111,6 +123,7 @@ async function browseText(cdp, selector) {
           window.__log.push({
             kind: "live",
             batch,
+            t: performance.now(),
             text: region.textContent,
             focusOnHeading: !!document.activeElement?.matches?.("[data-stage-heading]"),
           });
@@ -148,6 +161,8 @@ async function browseText(cdp, selector) {
       setBatchHasMain: mainBatches.includes(last?.batch),
       clearedFirst: live.some((l, i) => l.text === "" && i < live.length - 1),
       focusOnHeading: !!last?.focusOnHeading,
+      spoken: live.filter((l) => l.text.trim()).length,
+      afterTransition: window.__vtDone.length > 0 && (last?.t ?? 0) >= Math.max(...window.__vtDone),
     };
   }, LIVE);
   check("live region is the same DOM node after a morph", after.same);
@@ -160,6 +175,9 @@ async function browseText(cdp, selector) {
   );
   check("region is cleared before the new text is set", after.clearedFirst);
   check("text is set after focus has moved to the new step heading", after.focusOnHeading);
+  check("text is set after the view transition has finished", after.afterTransition);
+  // NVDA heard one change three times: one action must produce one announcement.
+  check("one action, one announcement", after.spoken === 1, `${after.spoken} non-empty updates`);
 
   // Undo is a morph too, and it repeats nothing the viewer has heard: it must be announced the same way.
   await page.evaluate(() => (window.__log = []));
@@ -170,6 +188,30 @@ async function browseText(cdp, selector) {
     text: document.querySelector(sel)?.textContent ?? "",
   }), LIVE);
   check("undo is announced through the same node", undo.same && /restored/i.test(undo.text), `"${undo.text}"`);
+  await context.close();
+}
+
+// The NVDA case: choose the task with its button, then press Enter on the
+// words it put in the field. Nothing changes, so nothing may be announced as
+// a change, and Undo must not gain a step that restores an identical screen.
+{
+  const { context, page } = await open();
+  await page.getByRole("button", { name: "Investigate today's failed transactions", exact: true }).click();
+  await page.waitForTimeout(1500);
+  await page.evaluate((sel) => {
+    const region = document.querySelector(sel);
+    window.__texts = [];
+    new MutationObserver(() => region.textContent.trim() && window.__texts.push(region.textContent)).observe(region, { childList: true, characterData: true, subtree: true });
+  }, LIVE);
+  await page.press("#intent-input", "Enter");
+  await page.waitForTimeout(1500);
+  const texts = await page.evaluate(() => window.__texts);
+  check("asking again for the current task is not announced as a change", texts.length === 1 && /^Already showing that/.test(texts[0]),
+    texts.map((t) => `"${t}"`).join(", ") || "nothing announced");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.waitForTimeout(1200);
+  const arch = await page.getAttribute("[data-archetype]", "data-archetype");
+  check("…and one Undo still returns to the previous layout", arch === "dashboard", `now ${arch}`);
   await context.close();
 }
 

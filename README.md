@@ -117,7 +117,7 @@ Shown as baseline → MorphDesk; bold marks the better value. **The baseline win
 
 ### Tests
 
-`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **149 unit and invariant tests** (including the fuzz), a production build, then against a fresh server:
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **152 unit and invariant tests** (including the fuzz), a production build, then against a fresh server:
 - **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus `/bench` and `/baseline`;
 - **reflow** at 320 px on four pages (no page-level horizontal scroll);
 - a **keyboard walkthrough** of 7 layouts that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
