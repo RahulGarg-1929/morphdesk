@@ -117,10 +117,11 @@ Shown as baseline → MorphDesk; bold marks the better value. **The baseline win
 
 ### Tests
 
-`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **147 unit and invariant tests** (including the fuzz), a production build, then against a fresh server:
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **149 unit and invariant tests** (including the fuzz), a production build, then against a fresh server:
 - **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus `/bench` and `/baseline`;
 - **reflow** at 320 px on four pages (no page-level horizontal scroll);
-- a **keyboard walkthrough** of 7 layouts that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap).
+- a **keyboard walkthrough** of 7 layouts that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
+- **screen-reader regression checks** read from Chrome's own accessibility tree (the tree screen readers consume): the announcement region is one node that survives every morph and is updated after the morph and the focus move; on every step of every task, the panels, `/bench` and `/baseline`, no two pieces of text run together ("Transactions5001 pending"); row actions and filters are named once and correctly. These check what a screen reader is given, not what it says.
 
 Real defects these tools found and that are fixed, each described in [AGENTS.md](AGENTS.md): a plan ordering bug found by fuzzing (438 of 2,500 plans), a table component that gave every page a horizontal scrollbar at 320 px, a sticky bottom bar that hid the focused element, buttons whose visible label did not match their accessible name, a selected state that disappeared in Windows high contrast, dark-mode contrast of 3.43:1, duplicate landmarks, and a morph that stole keyboard focus on load.
 

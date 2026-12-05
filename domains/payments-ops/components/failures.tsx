@@ -110,12 +110,13 @@ export function FailureReasons({ density, preferTables }: ComponentProps) {
         <ul className="flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
           {reasons.map((r) => (
             <li key={r.code} className="flex min-w-0 flex-col" style={{ gap: "4px" }}>
-              <span className="flex items-baseline justify-between" style={{ fontSize: "var(--fs-small)" }}>
-                <span>{failureLabel(r.code)}</span>
-                <span className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
+              {/* Paragraphs, not sibling spans: as spans NVDA would read "Gateway timeout54". */}
+              <div className="flex items-baseline justify-between" style={{ fontSize: "var(--fs-small)", gap: "8px" }}>
+                <p>{failureLabel(r.code)}</p>
+                <p className="tabular-nums" style={{ color: "var(--text-secondary)" }}>
                   {r.count} · {percent(r.share, 0)}
-                </span>
-              </span>
+                </p>
+              </div>
               <span
                 aria-hidden="true"
                 className="block h-2 rounded"
@@ -210,15 +211,13 @@ export function EventTimeline() {
         <ol className="flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
           {events.map((e) => (
             <li key={e.id} className="flex min-w-0 items-baseline" style={{ gap: "var(--gap)" }}>
-              <span
-                className="tabular-nums shrink-0"
-                style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}
-              >
+              {/* Paragraphs, not sibling spans: as spans the time ran into the event ("09:56 UTCPayment…"). */}
+              <p className="tabular-nums shrink-0" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
                 {clockUTC(e.ts)}
-              </span>
-              <span className="min-w-0" style={{ fontSize: "var(--fs-small)" }}>
+              </p>
+              <p className="min-w-0" style={{ fontSize: "var(--fs-small)" }}>
                 {e.detail}
-              </span>
+              </p>
             </li>
           ))}
         </ol>

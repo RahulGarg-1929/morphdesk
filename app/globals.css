@@ -186,11 +186,12 @@ body {
   .mdk-chip {
     border: 1px solid CanvasText;
   }
-  /* The OS replaces the fill that marks the current step or pressed chip, so
+  /* The OS replaces the fill that marks the current step, pressed chip or open row, so
      state would vanish. Mark it with a system highlight border and underline
      instead (WCAG 1.4.1: state is not carried by colour alone). */
   [aria-selected="true"],
-  [aria-pressed="true"] {
+  [aria-pressed="true"],
+  [aria-current="true"] {
     border: 3px solid Highlight;
     text-decoration: underline;
     text-underline-offset: 3px;

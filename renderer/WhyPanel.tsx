@@ -66,8 +66,8 @@ export function WhyPanel({
         </Button>
       </div>
       <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
-        Plan {plan.id}: {plan.archetype.replace("-", " ")}, {plan.stages.length} step{plan.stages.length === 1 ? "" : "s"},{" "}
-        {plan.density} spacing, {plan.a11y.minTargetPx}px minimum targets. Every line below comes from the planner itself.
+        {/* One string: split JSX text becomes separate runs, which the screen-reader regression test cannot tell from a glued word. */}
+        {`Plan ${plan.id}: ${plan.archetype.replace("-", " ")}, ${plan.stages.length} step${plan.stages.length === 1 ? "" : "s"}, ${plan.density} spacing, ${plan.a11y.minTargetPx}px minimum targets. Every line below comes from the planner itself.`}
       </p>
 
       <h3 className="mt-3 font-semibold" style={{ fontSize: "var(--fs-small)" }}>
@@ -109,9 +109,12 @@ export function WhyPanel({
                 return (
                   <li key={id}>
                     {titleOf(id)}
+                    {/* A real space, not only a margin: without it NVDA read
+                        "Failed transactionsmoved from Overview". */}
+                    {marker ? " " : null}
                     {marker ? (
                       <span
-                        className="ml-2 rounded-full border px-2"
+                        className="ml-1 rounded-full border px-2"
                         style={{ borderColor: "var(--border)", color: "var(--text-primary)" }}
                       >
                         {marker}

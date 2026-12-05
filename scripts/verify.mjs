@@ -1,7 +1,8 @@
 /**
  * One command that decides whether a task is done (AGENTS.md D-10).
  *
- *   npm run verify          clean typecheck, lint, unit tests, build, real-browser axe scan, keyboard walkthrough
+ *   npm run verify          clean typecheck, lint, unit tests, build, real-browser axe scan, keyboard walkthrough,
+ *                           screen-reader regressions
  *   npm run verify -- quick everything except the build and the browser scan
  *
  * Runs from a clean state because CI uses a fresh checkout: a stale .next once
@@ -78,7 +79,11 @@ try {
     // Keyboard walkthrough of every archetype: focus ring, name, not obscured, no trap.
     const keys = await run("keyboard walkthrough", `node tests/a11y/keyboard.mjs ${server.url}`);
     console.log(keys.output.split("\n").filter((l) => /^(PASS|FAIL|\s{6})/.test(l)).join("\n"));
-    ok = report({ ...keys, output: "" }) && axeOk;
+    const keysOk = report({ ...keys, output: "" });
+    // What a screen reader receives: live region timing, separated text, names (NVDA findings).
+    const sr = await run("screen-reader regressions", `node tests/a11y/screen-reader.mjs ${server.url}`);
+    console.log(sr.output.split("\n").filter((l) => /^(PASS|FAIL|\s{6})/.test(l) && !/^PASS  screen-reader regressions/.test(l)).join("\n"));
+    ok = report({ ...sr, output: "" }) && keysOk && axeOk;
   }
 } finally {
   server.stop();

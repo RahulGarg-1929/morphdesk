@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 
 /**
  * Presentational primitives. Every interactive element is at least
@@ -68,6 +68,7 @@ export function Button({
   disabled,
   ariaLabel,
   ariaPressed,
+  ariaCurrent,
   ariaExpanded,
   ariaControls,
   fullWidth,
@@ -79,6 +80,8 @@ export function Button({
   disabled?: boolean;
   ariaLabel?: string;
   ariaPressed?: boolean;
+  /** Marks the one item of a set that is current, e.g. the row shown in the detail panel. */
+  ariaCurrent?: boolean;
   ariaExpanded?: boolean;
   ariaControls?: string;
   fullWidth?: boolean;
@@ -96,6 +99,7 @@ export function Button({
       disabled={disabled}
       aria-label={ariaLabel}
       aria-pressed={ariaPressed}
+      aria-current={ariaCurrent ? "true" : undefined}
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
       className={cx(
@@ -155,19 +159,23 @@ export function StatTile({
   tone?: StatusTone;
 }) {
   return (
+    // Label, value and note are separate paragraphs, not sibling spans: NVDA
+    // read sibling spans as one run ("Transactions5001 pending").
     <div
-      className="mdk-cell flex min-w-0 flex-col rounded-[var(--radius)] border"
+      className="mdk-cell flex min-w-0 flex-col items-start rounded-[var(--radius)] border"
       style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 3)", borderColor: "var(--border)" }}
     >
-      <span style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{label}</span>
-      <span className="font-semibold tracking-tight" style={{ fontSize: "calc(var(--fs) * 1.7)" }}>
+      <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{label}</p>
+      <p className="font-semibold tracking-tight" style={{ fontSize: "calc(var(--fs) * 1.7)" }}>
         {value}
-      </span>
+      </p>
       {note ? (
         tone ? (
-          <StatusBadge tone={tone} label={note} />
+          <p>
+            <StatusBadge tone={tone} label={note} />
+          </p>
         ) : (
-          <span style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{note}</span>
+          <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{note}</p>
         )
       ) : null}
     </div>
@@ -270,14 +278,15 @@ export function DataTable<T>({
                 ))}
                 {onSelect ? (
                   <td className="border-b" style={{ borderColor: "var(--border)", padding: "calc(var(--pad) / 2)" }}>
-                    {/* The name stays "Investigate tx_…" whether pressed or not: the
-                        visible word starts the name (WCAG 2.5.3) and a toggle's
-                        label must not change with its state; aria-pressed and
-                        the check mark show selection. */}
-                    <Button variant="quiet" onClick={() => onSelect(row)} ariaPressed={selected}>
+                    {/* Named "Investigate tx_…" explicitly: a visually hidden id
+                        after the visible word lost its leading space in layout,
+                        and NVDA read "Investigatetx_02158". The visible word
+                        still starts the name (WCAG 2.5.3). A plain button, not a
+                        toggle: it opens the row, and only the open row says so
+                        (aria-current), instead of every row saying "not pressed". */}
+                    <Button variant="quiet" onClick={() => onSelect(row)} ariaLabel={`${selectLabel} ${key}`} ariaCurrent={selected}>
                       {selected ? <span aria-hidden="true">✓&nbsp;</span> : null}
                       {selectLabel}
-                      <span className="mdk-visually-hidden"> {key}</span>
                     </Button>
                   </td>
                 ) : null}
@@ -303,10 +312,17 @@ export function Field({
 }) {
   return (
     <div className="flex min-w-0 flex-col" style={{ gap: "calc(var(--gap) / 3)" }}>
-      <label htmlFor={id} className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
+      {/* The control carries the name; the visible label is hidden from the
+          tree so NVDA does not read it twice ("Gateway Gateway combo box").
+          Chrome does not name a control from an aria-hidden <label>, so the
+          control points at it with aria-labelledby, which may reference
+          hidden text. htmlFor still focuses the control on click. */}
+      <label id={`${id}-label`} htmlFor={id} aria-hidden="true" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
         {label}
       </label>
-      {children}
+      {isValidElement(children)
+        ? cloneElement(children as ReactElement<{ "aria-labelledby"?: string }>, { "aria-labelledby": `${id}-label` })
+        : children}
       {hint ? (
         <span id={`${id}-hint`} style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
           {hint}

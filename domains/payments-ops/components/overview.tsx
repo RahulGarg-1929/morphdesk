@@ -113,17 +113,18 @@ export function VolumeTrend({ density, preferTables }: ComponentProps) {
         )
       }
     >
-      <div className="flex flex-wrap items-center" style={{ gap: "var(--gap)" }}>
+      {/* A list, one item per key: sibling spans read as "SuccessfulFailed". */}
+      <ul aria-label="Legend" className="flex flex-wrap items-center" style={{ gap: "var(--gap)" }}>
         {[
           { label: "Successful", color: "var(--series-1)" },
           { label: "Failed", color: "var(--series-2)" },
         ].map((s) => (
-          <span key={s.label} className="inline-flex items-center gap-1.5" style={{ fontSize: "var(--fs-small)" }}>
+          <li key={s.label} className="inline-flex items-center gap-1.5" style={{ fontSize: "var(--fs-small)" }}>
             <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
             <span style={{ color: "var(--text-secondary)" }}>{s.label}</span>
-          </span>
+          </li>
         ))}
-      </div>
+      </ul>
 
       {showTable ? (
         <VolumeTable buckets={buckets} />
@@ -225,13 +226,18 @@ export function AlertsFeed({ density }: ComponentProps) {
               className="mdk-cell flex flex-wrap items-center justify-between rounded-[var(--radius)] border"
               style={{ gap: "calc(var(--gap) / 2)", padding: "calc(var(--pad) / 1.5)", borderColor: "var(--border)" }}
             >
-              <span className="flex min-w-0 flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
-                <StatusBadge tone={SEVERITY_TONE[a.severity] ?? "neutral"} label={a.severity} />
-                <span style={{ fontSize: "var(--fs-small)" }}>{a.title}</span>
-              </span>
-              <span style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+              {/* Two paragraphs with a real space after the badge: as sibling
+                  spans NVDA read "BIN 52489125 min ago". */}
+              <p className="min-w-0" style={{ fontSize: "var(--fs-small)" }}>
+                <span style={{ marginInlineEnd: "calc(var(--gap) / 4)" }}>
+                  <StatusBadge tone={SEVERITY_TONE[a.severity] ?? "neutral"} label={a.severity} />
+                </span>
+                {/* The space is part of the title's own text: a lone " " after the badge was dropped. */}
+                {` ${a.title}`}
+              </p>
+              <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
                 {sinceLabel(a.ts, data.now)} · {clockUTC(a.ts)}
-              </span>
+              </p>
             </li>
           ))}
         </ul>

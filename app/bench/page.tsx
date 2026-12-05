@@ -151,10 +151,11 @@ export default function BenchPage() {
                     return (
                       <tr key={m.label}>
                         <th scope="row" className="border-b text-left align-top font-normal" style={{ borderColor: "var(--border)", padding: "8px" }}>
-                          <span className="font-medium">{m.label}</span>
-                          <span className="block" style={{ color: "var(--text-secondary)" }}>
+                          {/* Paragraphs, not spans: as spans the label and hint read as one run. */}
+                          <p className="font-medium">{m.label}</p>
+                          <p style={{ color: "var(--text-secondary)" }}>
                             {m.hint} ({m.better} is better)
-                          </span>
+                          </p>
                         </th>
                         <td className="border-b align-top tabular-nums" style={{ borderColor: "var(--border)", padding: "8px" }}>
                           {bv ?? "—"}
