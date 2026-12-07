@@ -27,6 +27,10 @@ const CASES = [
   { name: "dispute, 200% zoom (640 px)", chip: "Respond to a dispute", viewport: { width: 640, height: 450 } },
   { name: "focus flow, 300% zoom (427 px)", chip: "Investigate today's failed transactions", viewport: { width: 427, height: 300 } },
   { name: "split detail, forced colours", chip: "Investigate today's failed transactions", viewport: { width: 1280, height: 900 }, forcedColors: "active" },
+  // Second domain, same console.
+  { name: "claims overview, desktop", path: "/claims", chip: "Show me the claims queue", viewport: { width: 1440, height: 900 }, expect: "dashboard" },
+  { name: "claims triage, desktop", path: "/claims", chip: "Triage a new claim", viewport: { width: 1440, height: 900 }, expect: "split-detail" },
+  { name: "claims triage, phone", path: "/claims", chip: "Triage a new claim", viewport: { width: 390, height: 844 }, touch: true, expect: "focus-flow" },
 ];
 
 const browser = await chromium.launch();
@@ -40,7 +44,7 @@ for (const c of CASES) {
     forcedColors: c.forcedColors ?? "none",
   });
   const page = await context.newPage();
-  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.goto(BASE + (c.path ?? ""), { waitUntil: "domcontentloaded" });
   await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
   await page.waitForTimeout(1000);
   // Narrow layouts fold the scenario chips behind a disclosure.
@@ -100,6 +104,63 @@ for (const c of CASES) {
     for (const p of problems.slice(0, 8)) console.log(`      ${p}`);
     if (problems.length > 8) console.log(`      …and ${problems.length - 8} more`);
   }
+  await context.close();
+}
+
+// A confirm step replaces the button that was pressed. Focus must move to the
+// confirm button and come back afterwards, not fall to the page body (found by
+// a keyboard run of the claims decision step).
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(`${BASE}/claims`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(800);
+  await page.getByRole("button", { name: "Triage a new claim", exact: true }).click();
+  await page.waitForTimeout(800);
+  await page.locator("#morph-main tbody button").first().click();
+  await page.getByRole("tab").last().click();
+  const focusedText = () => page.evaluate(() => (document.activeElement === document.body ? "<body>" : document.activeElement?.textContent ?? "").trim());
+  await page.getByRole("button", { name: "Assign to an adjuster…" }).focus();
+  await page.keyboard.press("Enter");
+  const onConfirm = await focusedText();
+  await page.keyboard.press("Enter");
+  const after = await focusedText();
+  const ok = onConfirm.startsWith("Confirm:") && after === "Assign to an adjuster…";
+  if (!ok) failures += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  keyboard · claims decision confirm step keeps focus  (on confirm: "${onConfirm}", after: "${after}")`);
+  await context.close();
+}
+
+// Same check on the payments Resolution step: focus must survive the
+// "Mark resolved" confirm step (found by
+// a keyboard run of the Resolution step, Dec 7). Enter, Enter must resolve.
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: "Investigate today's failed transactions", exact: true }).click();
+  await page.waitForTimeout(800);
+  await page.locator("#morph-main tbody button").first().click();
+  await page.getByRole("tab").last().click();
+  await page.waitForTimeout(300);
+  const focusedText = () => page.evaluate(() => (document.activeElement === document.body ? "<body>" : document.activeElement?.textContent ?? "").trim());
+  const results = [];
+  for (const [answer, expectStatus] of [["Cancel", "No action taken yet."], ["Confirm: mark resolved", "Marked resolved for"]]) {
+    await page.getByRole("button", { name: "Mark resolved…" }).focus();
+    await page.keyboard.press("Enter");
+    const onConfirm = await focusedText();
+    if (answer === "Cancel") await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const after = await focusedText();
+    const status = (await page.locator('[data-morph-key="resolution-actions"] [aria-live]').textContent()) ?? "";
+    results.push({ answer, ok: onConfirm === "Confirm: mark resolved" && after === "Mark resolved…" && status.startsWith(expectStatus), onConfirm, after });
+  }
+  const ok = results.every((r) => r.ok);
+  if (!ok) failures += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  keyboard · "Mark resolved" confirm step keeps focus  (${results.map((r) => `${r.answer}: on confirm "${r.onConfirm}", after "${r.after}"`).join("; ")})`);
   await context.close();
 }
 

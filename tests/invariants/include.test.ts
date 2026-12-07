@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildPlan } from "@/lib/planner/plan";
 import { checkContract } from "@/lib/planner/validate";
 import { placements, DRAWER_PLACE } from "@/lib/diff/tree";
-import { IntentIdSchema, type ContextSnapshot } from "@/lib/schema";
+import type { ContextSnapshot } from "@/lib/schema";
+import { PAYMENTS_INTENT_IDS } from "@/domains/payments-ops/intents";
 import { ctx, desktop, phone } from "../helpers";
 
 /**
@@ -19,7 +20,7 @@ const CONTEXTS: [string, ContextSnapshot][] = [
 
 describe("bring back from the drawer (U2)", () => {
   let cases = 0;
-  for (const intentId of IntentIdSchema.options) {
+  for (const intentId of PAYMENTS_INTENT_IDS) {
     for (const [name, context] of CONTEXTS) {
       it(`${intentId} / ${name}: every drawer item can be brought back safely`, () => {
         const intent = { intentId, confidence: 1, slots: {}, source: "scenario" as const };
@@ -44,7 +45,7 @@ describe("bring back from the drawer (U2)", () => {
 
 describe("why-not coverage (U2)", () => {
   it("every drawer item, in every intent and context, has its own planner reason", () => {
-    for (const intentId of IntentIdSchema.options) {
+    for (const intentId of PAYMENTS_INTENT_IDS) {
       for (const [name, context] of CONTEXTS) {
         const plan = buildPlan({ intent: { intentId, confidence: 1, slots: {}, source: "scenario" }, context });
         for (const id of plan.drawer) {
@@ -58,7 +59,7 @@ describe("why-not coverage (U2)", () => {
 
 describe("why coverage (T13)", () => {
   it("every on-screen component has at least one planner reason", () => {
-    for (const intentId of IntentIdSchema.options) {
+    for (const intentId of PAYMENTS_INTENT_IDS) {
       for (const [name, context] of CONTEXTS) {
         const plan = buildPlan({ intent: { intentId, confidence: 1, slots: {}, source: "scenario" }, context });
         const onScreen = [

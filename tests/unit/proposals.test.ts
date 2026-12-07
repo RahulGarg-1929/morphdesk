@@ -5,6 +5,7 @@ import { buildPlan } from "@/lib/planner/plan";
 import { checkContract } from "@/lib/planner/validate";
 import { ctx, desktop, phone } from "../helpers";
 import type { ContextSnapshot, IntentPlan } from "@/lib/schema";
+import { emptyMemory, remember, stanceOf } from "@/lib/prefs/memory";
 
 const intent: IntentPlan = { intentId: "investigate_failures", confidence: 1, slots: {}, source: "scenario" };
 const planFor = (context: ContextSnapshot) => buildPlan({ intent, context });
@@ -19,6 +20,7 @@ const reset = () =>
     lastAnnouncement: "",
     proposal: null,
     hysteresis: freshHysteresis(),
+    memory: emptyMemory(),
   });
 
 const T0 = 1_000_000;
@@ -139,5 +141,60 @@ describe("morph controller: inferred changes", () => {
     useMorph.getState().offer(planFor(phone), "device", T0);
     useMorph.getState().apply(buildPlan({ intent: { ...intent, intentId: "handle_dispute" }, context: desktop }), "explicit");
     expect(useMorph.getState().proposal).toBeNull();
+  });
+});
+
+describe("morph controller: going-back detector and preference memory", () => {
+  beforeEach(reset);
+  const struggling = ctx({ behavior: { rageClicks: 0, misTaps: 0, dwellMsOnStep: 0, backtracks: 2 } });
+
+  it("a behaviour signal is proposed, never applied, and says it is a simpler layout", () => {
+    const base = planFor(desktop);
+    useMorph.getState().apply(base, "explicit");
+    useMorph.getState().offer(planFor(struggling), "behavior", T0);
+    const s = useMorph.getState();
+    expect(s.plan?.id).toBe(base.id);
+    expect(s.proposal?.cause).toBe("behavior");
+    expect(s.proposal?.reasons.map((r) => r.code)).toContain("COG_STRUGGLE");
+    expect(s.proposal?.chosenBefore).toBe(false);
+  });
+
+  it("remembers accept, decline and undo per task", () => {
+    useMorph.getState().apply(planFor(desktop), "explicit");
+    useMorph.getState().offer(planFor(struggling), "behavior", T0);
+    useMorph.getState().accept();
+    expect(stanceOf(useMorph.getState().memory, "investigate_failures", "behavior")).toBe("welcomed");
+    useMorph.getState().undo(T0);
+    expect(stanceOf(useMorph.getState().memory, "investigate_failures", "behavior")).toBe("none");
+    useMorph.getState().offer(planFor(struggling), "behavior", T0 + COOLDOWN_MS + 1);
+    useMorph.getState().decline(T0 + COOLDOWN_MS + 1);
+    expect(stanceOf(useMorph.getState().memory, "investigate_failures", "behavior")).toBe("muted");
+  });
+
+  it("a suggestion muted in an earlier visit is not offered, even with fresh session cooldowns", () => {
+    let memory = remember(emptyMemory(), "investigate_failures", "behavior", "declined");
+    memory = remember(memory, "investigate_failures", "behavior", "declined");
+    useMorph.setState({ memory });
+    useMorph.getState().apply(planFor(desktop), "explicit");
+    useMorph.getState().offer(planFor(struggling), "behavior", T0);
+    expect(useMorph.getState().proposal).toBeNull();
+    // Device suggestions for the same task are separate.
+    useMorph.getState().offer(planFor(phone), "device", T0);
+    expect(useMorph.getState().proposal?.cause).toBe("device");
+  });
+
+  it("a welcomed suggestion is still only proposed, and says it was chosen before", () => {
+    useMorph.setState({ memory: remember(emptyMemory(), "investigate_failures", "behavior", "accepted") });
+    const base = planFor(desktop);
+    useMorph.getState().apply(base, "explicit");
+    useMorph.getState().offer(planFor(struggling), "behavior", T0);
+    expect(useMorph.getState().plan?.id).toBe(base.id);
+    expect(useMorph.getState().proposal?.chosenBefore).toBe(true);
+  });
+
+  it("turning suggestions back on forgets the remembered choices", () => {
+    useMorph.setState({ memory: remember(emptyMemory(), "investigate_failures", "device", "declined") });
+    useMorph.getState().resetSuggestions();
+    expect(useMorph.getState().memory).toEqual(emptyMemory());
   });
 });

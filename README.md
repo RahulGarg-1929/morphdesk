@@ -10,7 +10,7 @@ A payments-operations console (synthetic data) whose whole UI is generated from 
 Open the live site (no login) and press **60-second tour**. Each step does the thing for you:
 
 1. **Ask: investigate failures.** The overview dashboard becomes a four-step investigation: Failed transactions → Root cause → Related events → Resolution. The badge at the top shows that the new layout passed its 11 safety checks before it was drawn.
-2. **Simulate a phone.** Nothing moves under you. A suggestion appears with the planner's reasons; choose **Switch layout** and the same task becomes a one-column guided flow with bigger targets.
+2. **Simulate a phone.** Nothing moves under you. A suggestion appears with the planner's reasons; choose **Switch layout** and the same task becomes a one-column guided flow with bigger targets. (On a real phone the page already opened in the phone layout, so this step simulates a wide screen instead and the suggestion goes the other way.)
 3. **Show why.** Every panel, where it went and why, from the planner's own reasons. At the bottom, **Why not?** explains each hidden panel and brings any of them back.
 4. **Undo** restores the exact previous layout.
 5. **Open the benchmark**: scripted measurements against a conventional dashboard, including where the dashboard wins.
@@ -43,9 +43,11 @@ Most of these are situational as often as permanent: the same person is a keyboa
 | Touch input | Larger targets and spacing (WCAG 2.2 SC 2.5.5 / 2.5.8) |
 | Keyboard-only use (Tab with no pointer) | Larger targets and spacing |
 | Very high zoom or data saver | Charts render as data tables |
-| Repeated difficulty (struggle signals) | Fewer controls per step, then one decision per screen. Supported by the planner and fuzz-tested; the live detectors are not wired yet (see Limitations) |
+| Going back twice within 2 minutes (to an earlier step, or Undo) | A simpler layout is **suggested** (fewer controls per step; at 4, one decision per screen). Never applied without "Switch layout". Other struggle signals (rage clicks, mis-taps, dwell) are planner inputs only, not detected live (see Limitations) |
 
 Needs are functional (bigger targets, fewer decisions), inferred in the browser from how the page is being used, and never sent anywhere. Nobody is asked to declare a disability.
+
+**It remembers your answers, per task, in this browser only.** Turn a kind of suggestion down twice for a task and it is no longer offered for that task, on later visits too. Accept it and the banner says so next time, and the simpler layout is offered after one step back instead of two. It is still only offered: a "yes" last week is not consent today. The Simulate panel shows what is remembered and has "Forget my choices". Stored in `localStorage`, never sent anywhere.
 
 ## Why you can trust it
 
@@ -70,6 +72,8 @@ Needs are functional (bigger targets, fewer decisions), inferred in the browser 
 flowchart LR
   DEV["Device signals: width, zoom, pointer, keyboard use, contrast, motion, data saver"] --> NEEDS["deriveNeeds: functional needs + reasons"]
   SIM["Simulate panel overrides"] --> NEEDS
+  BACK["Going-back detector: earlier step or Undo"] --> NEEDS
+  MEM["Suggestion memory per task (localStorage)"] --> PROPOSE
   TXT["Typed intent or scenario button"] --> MATCH["Deterministic intent matcher"]
   ASK["Brought back from the drawer"] --> PLAN
   NEEDS --> PLAN["Constraint planner: pure function"]
@@ -90,9 +94,13 @@ flowchart LR
 | `lib/planner/` | `deriveNeeds`, the planner (`plan.ts`), the Morph Contract (`validate.ts`), content-hash ids |
 | `lib/morph/` | Morph controller: apply, offer/propose, accept, decline, undo, pin, hysteresis, focus, view transitions |
 | `lib/diff/` | Tree diff between two plans |
+| `lib/signals/` | Device context, and the going-back detector (`behavior.ts`) |
+| `lib/prefs/` | Per-task memory of accepted and declined suggestions (`localStorage`, validated on load) |
 | `lib/intent/` | Deterministic text → intent matcher (asks instead of guessing below a confidence floor) |
 | `renderer/` | Shell (skip link, landmarks, live region), 4 archetypes, 4 nav patterns, banner, why and simulate panels |
+| `lib/domain.ts` | What a domain hands the planner and console: registry, intents, components, data |
 | `domains/payments-ops/` | Registry of 16 components, intents, seeded synthetic data and API |
+| `domains/claims-intake/` | Second domain at `/claims`: 8 components, 2 tasks, seeded synthetic claims, on the same planner and console |
 | `bench/` | Benchmark harness and results |
 | `tests/` | Unit, invariants and fuzz (Vitest); real-browser axe, reflow and keyboard walkthrough (Playwright) |
 
@@ -119,10 +127,10 @@ Shown as baseline → MorphDesk; bold marks the better value. **The baseline win
 
 ### Tests
 
-`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **152 unit and invariant tests** (including the fuzz), a production build, then against a fresh server:
-- **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus `/bench` and `/baseline`;
-- **reflow** at 320 px on four pages (no page-level horizontal scroll);
-- a **keyboard walkthrough** of 7 layouts that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **225 unit, invariant and golden-plan tests** (including a 2,500-plan fuzz for each domain, and stored payments plans for the five tasks on desktop and phone, at 300% zoom, keyboard-only and under repeated backtracking, so a change that reshapes a key layout fails until its diff is reviewed), a production build, then against a fresh server:
+- **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus 5 states of the claims console, `/bench` and `/baseline`;
+- **reflow** at 320 px on five pages (no page-level horizontal scroll);
+- a **keyboard walkthrough** of 10 layouts (7 payments, 3 claims) that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
 - **screen-reader regression checks** read from Chrome's own accessibility tree (the tree screen readers consume): the announcement region is one node that survives every morph and is updated after the morph and the focus move; on every step of every task, the panels, `/bench` and `/baseline`, no two pieces of text run together ("Transactions5001 pending"); row actions and filters are named once and correctly. These check what a screen reader is given, not what it says.
 
 Real defects these tools found and that are fixed, each described in [AGENTS.md](AGENTS.md): a plan ordering bug found by fuzzing (438 of 2,500 plans), a table component that gave every page a horizontal scrollbar at 320 px, a sticky bottom bar that hid the focused element, buttons whose visible label did not match their accessible name, a selected state that disappeared in Windows high contrast, dark-mode contrast of 3.43:1, duplicate landmarks, and a morph that stole keyboard focus on load.
@@ -131,7 +139,13 @@ Real defects these tools found and that are fixed, each described in [AGENTS.md]
 
 Tested automatically, every run, in Chromium: axe-core (WCAG 2.0–2.2 A/AA + best practice), 320 px reflow, keyboard-only traversal of every archetype at desktop, phone, 200% and 300% zoom widths and forced colours, target sizes (24/32/48 px per density), reduced motion (no animation runs).
 
-Not tested with a screen reader. The automated checks above do not substitute for that. Not tested on real devices other than desktop Chromium; phone layouts are tested by emulation.
+First tested with a screen reader by the owner: NVDA with Brave on Windows, on the live site, 5 Dec 2026. Confirmed working: skip link, landmarks, heading order, table headers, and the chart's text alternative. It found four defects, all fixed the same day with regression checks (above):
+1. The "layout changed" announcement was never spoken. The live region now lives once in the root layout and is updated after the morph and the focus move.
+2. Neighbouring text ran together, so headline numbers were read wrong ("Transactions5001 pending", "BIN 52489125 min ago"). Fixed in the KPI tiles and alerts, plus five more places the new check found.
+3. Row buttons were read as "Investigatetx_02158".
+4. The gateway filter's label was read twice.
+
+A first re-test on 5 Dec found the announcement spoken, but a re-asked task was announced as "0 panels added, 0 moved to the drawer" and read three times. Both were addressed (the announcement now waits for the morph to settle). A final re-test on 7 Dec, NVDA + Brave on the live site, through every step of the investigate task, found no problems: the announcement was spoken once, after focus moved to the new step heading. Not tested with VoiceOver, JAWS or TalkBack. Not tested on real devices other than desktop; phone layouts are tested by emulation.
 
 ## Run it
 
@@ -144,12 +158,12 @@ npm run verify -- quick   # typecheck + lint + unit tests (≈20 s)
 npm run bench          # rebuilds bench/results.json
 ```
 
-No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comparison dashboard, `/gallery` every component at every density.
+No API keys are needed. Pages: `/` console, `/claims` the same console on a second domain (claims intake), `/bench` benchmark, `/baseline` comparison dashboard, `/gallery` every component at every density.
 
 ## Scalability and feasibility
 
 - The planner is a pure function of (intent, context, registry). It needs no server and no model; its output is cacheable by input hash and identical inputs give an identical plan id.
-- A domain is a folder: registry, intents, components. The planner, contract, controller and renderer contain nothing specific to payments.
+- A domain is a folder that exports one `Domain` object (`lib/domain.ts`): registry, intents, components, data. `/claims` is the proof: claims intake (insurance claims triage) runs on the planner, Morph Contract, morph controller, console and renderer used by payments, and adding it needed no change to the planner's rules or the contract. What did change, once, to make that possible: intent ids moved from a shared list into each domain, and the planner, matcher and console take the domain as an argument (payments-ops stays the default). One convention remains: at the highest load level the planner keeps only the global component with id `global-search`, so the claims search uses that id. The claims fuzz: 2,500 random plans, 0 contract violations.
 - `LayoutPlan` is plain JSON and renderer-agnostic. Another renderer (voice, native, a headset) could consume the same plan. This is a design property; only the web renderer is built.
 - Works without any LLM. Intent is resolved by a deterministic matcher that asks for clarification instead of guessing.
 
@@ -157,14 +171,15 @@ No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comp
 
 - **AI at runtime:** none. No model is called; intent matching and layout planning are deterministic code. (An optional LLM intent path is designed but not built.)
 - **AI during development:** Claude (Anthropic) was used as a coding assistant, in claude.ai chat for planning and early scaffolding and in Claude Code for implementation and testing. The owner reviewed the work and can explain every module.
-- **Data:** fully synthetic, from a seeded generator (`domains/payments-ops/data/seed.ts`). Gateway names, BINs and incidents are invented.
+- **Data:** fully synthetic, from seeded generators (`domains/payments-ops/data/seed.ts`, `domains/claims-intake/data.ts`). Gateway names, BINs, incidents, claims and policy numbers are invented; no person is named.
 - **Libraries:** Next.js 16, React 19, Tailwind CSS 4, zod 4, zustand 5; for testing Vitest, Playwright and axe-core; ESLint and TypeScript. Hosting: Vercel. Fonts: system font stack.
 
 ## Limitations
 
 - Needs are inferred with simple heuristics (pointer type, zoom estimate, Tab use, rapid repeated clicks). They are not validated with users or clinically.
-- Behaviour detectors (rage clicks, mis-taps, dwell, backtracking) are not wired to the live page yet; the planner supports those signals and the fuzz exercises them.
+- One behaviour detector is live: going back (to an earlier step, or Undo). Rage clicks, mis-taps and dwell are not detected on the live page; the planner supports them and the fuzz exercises them. The trigger (2 in 2 minutes) is a heuristic, not validated with users.
+- Suggestion memory changes only whether and how soon something is offered. It does not learn which panels you prefer; the planner's per-component preference input exists but nothing feeds it yet.
 - Browser zoom detection is best-effort; the Simulate panel exists partly because of this.
 - The benchmark is a scripted proxy, and on clicks and taps the conventional dashboard does better.
-- One domain only (payments operations). Synthetic data; the "most recent 500 transactions" window is labelled as such.
-- No screen-reader testing yet (see above).
+- Two domains. Payments operations is the full product; claims intake is deliberately small (two tasks) and exists to show the planner is not tied to one domain. Its risk signals are four fixed rules, not fraud detection, and its decisions are simulated: nothing is paid or sent. The benchmark covers payments only. Synthetic data; the "most recent 500 transactions" window is labelled as such.
+- Screen-reader testing is the owner's own NVDA + Brave passes, not sessions with screen-reader users (see above).

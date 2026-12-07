@@ -38,8 +38,11 @@ flowchart LR
 type Density = 'compact' | 'comfortable' | 'spacious';
 type Archetype = 'dashboard' | 'split-detail' | 'focus-flow' | 'linear-compact';
 type NavPattern = 'sidebar' | 'top-tabs' | 'stepper' | 'bottom-bar';
-type IntentId = 'monitor_overview' | 'investigate_failures' | 'reconcile_settlement'
-              | 'handle_dispute' | 'triage_alerts';
+type IntentId = string;           // snake_case; each domain declares its own ids (domains/<name>/intents.ts).
+                                // payments-ops: monitor_overview | investigate_failures | reconcile_settlement
+                                //               | handle_dispute | triage_alerts. claims-intake: claims_overview | triage_claim.
+                                // Outside input (an LLM, a URL) must parse with intentPlanSchemaFor(domainIds),
+                                // which rejects ids the domain does not define.
 
 interface ComponentSpec {
   id: string;                    // kebab-case, stable; also used as data-morph-key
@@ -147,6 +150,10 @@ State machine: `idle → proposing(plan, cause) → applying → applied(plan)`;
 - Any failure → matcher. UI shows a small "AI on / off" toggle and which path produced the plan.
 
 ## 9. Feedback & adaptation (`lib/signals/*`, `lib/prefs/*`)
+**What is built (Dec 7)** — the rest of this section is the original design and is not built:
+- `lib/signals/behavior.ts`: one live detector, *going back* = moving to an earlier step, or Undo (counted once the undone layout is on screen). 2 within 120 s sets `behavior.backtracks`, which `deriveNeeds` already maps to cognitive 1 (COG_STRUGGLE; 4 → cognitive 2). The value is the peak for the current task, so it does not decay into a suggestion to revert; it resets when the viewer picks a task. Offered with cause `behavior` through the same contract check, banner and hysteresis as device changes; never applied silently. A bring-back from the drawer only keeps the struggle signal if the viewer accepted it.
+- `lib/prefs/memory.ts`: per `intentId × cause` tally of accepted / declined (undoing an accepted suggestion = declined) in `localStorage`, zod-validated on load. Declined ≥ 2 and more than accepted → that cause is not offered for that task (across visits). Accepted more than declined → the banner says so, and the going-back trigger drops to 1. It never applies a layout. "Turn suggestions back on" / "Forget my choices" / tour "Start over" clear it.
+
 Heuristics (tunable constants in `lib/signals/thresholds.ts`; calibrate with scripted sessions; describe honestly as heuristics):
 - rage click: ≥3 clicks within 700 ms inside a 40 px radius · mis-tap: click on non-interactive element then an adjacent interactive one within 1.5 s · dwell: step time > max(45 s, 2× median) · backtrack: ≥2 previous-step navigations.
 - Explicit feedback: "Too much" / "Too little" / "Wrong task" buttons on the why-panel.
@@ -184,7 +191,7 @@ Playwright + @axe-core/playwright. Scenarios × profiles, each run on **baseline
 Metrics (proxy, deterministic, reproducible): Tab presses to reach and activate the action (keyboard-only) · clicks/taps · smallest interactive target (px) · interactive elements visible per screen at decision points · horizontal scroll at 320 CSS px / 200–300% zoom · axe violations. Output `bench/results.json`, rendered at `/bench`. Label clearly: simulated proxy metrics, not a user study.
 
 ## 14. Scalability story (state honestly)
-Stateless route handlers; planner is a pure function (runs on server, edge or worker) and its output is cacheable by input hash; per-tenant registry/config JSON; a new domain = a new `domains/<name>/{registry,intents,components}` folder (stretch S1 proves this with `claims-intake`); `LayoutPlan` is JSON and renderer-agnostic, so other renderers (voice, AR/VR, native) could consume it later — a design property, not built.
+Stateless route handlers; planner is a pure function (runs on server, edge or worker) and its output is cacheable by input hash; per-tenant registry/config JSON; a new domain = a new `domains/<name>/` folder exporting one `Domain` (`lib/domain.ts`: registry, intents, components, data hook), passed to `buildPlan({ registry, intents })`, `matchIntent(text, intents)` and `<Console domain>`; payments-ops is the default everywhere. Built: `domains/claims-intake` at `/claims` (S1), with its own 2,500-plan fuzz. Convention to know: at cognitive level 2 the planner keeps only the global with id `global-search`. Navigation between consoles is a full page load on purpose: Next's Activity keeps a left page in the DOM, and two consoles share one morph store and element ids; `LayoutPlan` is JSON and renderer-agnostic, so other renderers (voice, AR/VR, native) could consume it later — a design property, not built.
 
 ## 15. Failure modes
 | Failure | Mitigation |
