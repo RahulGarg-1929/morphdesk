@@ -265,6 +265,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     setInclude([]);
     setTracker(freshTracker());
     markIntroSeen();
+    domain.startTask?.(resolved.intentId);
     setIntent(resolved);
     setFocusStageFor(resolved.intentId);
     setRebuilt((n) => n + 1);
@@ -280,6 +281,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     setTracker(freshTracker());
     setFocusStageFor(id);
     setText(label);
+    domain.startTask?.(id);
     setIntent({ intentId: id, confidence: 1, slots: {}, source: "scenario" });
   };
 

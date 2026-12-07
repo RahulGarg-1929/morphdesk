@@ -164,9 +164,12 @@ for (const c of CASES) {
   await context.close();
 }
 
-// An empty step is never a dead end: its "Open the latest …" button fills the
-// panel, and focus moves to the panel heading instead of falling to <body>
-// (the pressed button disappears). Keyboard only.
+// Asking to investigate opens the newest failure of the main pattern, so the
+// later steps are filled the moment they are opened (Dec 8; before, three of
+// four steps said "No transaction selected" until a row was chosen). Where a
+// panel is still empty (here: brought back from the drawer on the overview),
+// its "Open the latest …" button fills it, and focus moves to the panel
+// heading instead of falling to <body> (the pressed button disappears).
 {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
@@ -175,16 +178,29 @@ for (const c of CASES) {
   await page.waitForTimeout(1000);
   await page.getByRole("button", { name: "Investigate today's failed transactions", exact: true }).click();
   await page.waitForTimeout(800);
+  const headingFocused = await page.evaluate(() => document.activeElement?.hasAttribute("data-stage-heading") ?? false);
   await page.getByRole("tab", { name: /Related events/ }).click();
   await page.waitForTimeout(500);
-  await page.getByRole("button", { name: /^Open the latest / }).focus();
+  const rowsOnArrival = await page.locator('[data-morph-key="related-events"] tbody tr').count();
+  await page.getByRole("tab", { name: /Resolution/ }).click();
+  await page.waitForTimeout(500);
+  const retryOnArrival = await page.getByRole("button", { name: "Retry payment" }).count();
+
+  await page.getByRole("button", { name: "Home" }).first().click();
+  await page.waitForTimeout(800);
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: "Why not?" }).last().click();
+  await page.getByRole("button", { name: /^Show Transaction detail/ }).click();
+  await page.waitForTimeout(1000);
+  await page.locator('[data-morph-key="tx-detail"]').getByRole("button", { name: /^Open the latest / }).focus();
   await page.keyboard.press("Enter");
   await page.waitForTimeout(500);
   const focused = await page.evaluate(() => document.activeElement?.id ?? "");
-  const rows = await page.locator('[data-morph-key="related-events"] tbody tr').count();
-  const ok = focused === "related-events-title" && rows > 0;
+  const ok = headingFocused && rowsOnArrival > 0 && retryOnArrival === 1 && focused === "tx-detail-title";
   if (!ok) failures += 1;
-  console.log(`${ok ? "PASS" : "FAIL"}  keyboard · empty step offers a way in and keeps focus  (focus on "${focused}", ${rows} related rows)`);
+  console.log(`${ok ? "PASS" : "FAIL"}  keyboard · investigation opens on the main pattern; an empty panel offers a way in and keeps focus  (focus on step heading: ${headingFocused}; ${rowsOnArrival} related rows and ${retryOnArrival} Retry on arrival; after "Open the latest", focus on "${focused}")`);
   await context.close();
 }
 
