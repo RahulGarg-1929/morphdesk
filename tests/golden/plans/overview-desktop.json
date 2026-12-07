@@ -1,0 +1,71 @@
+{
+  "id": "70fc6515",
+  "intent": "monitor_overview",
+  "archetype": "dashboard",
+  "nav": "sidebar",
+  "density": "comfortable",
+  "stages": [
+    {
+      "title": "Overview",
+      "components": [
+        "kpi-strip (primary)",
+        "volume-trend (normal)",
+        "alerts-feed (normal)",
+        "failed-tx-table (normal)",
+        "settlements-list (normal)",
+        "disputes-queue (normal)"
+      ]
+    }
+  ],
+  "globals": [
+    "global-search",
+    "quick-export",
+    "action-log"
+  ],
+  "drawer": [
+    "failure-reasons",
+    "tx-detail",
+    "event-timeline",
+    "related-events",
+    "resolution-actions",
+    "settlement-recon",
+    "dispute-evidence"
+  ],
+  "a11y": {
+    "minTargetPx": 32,
+    "contrast": "normal",
+    "motion": "full",
+    "landmarks": [
+      "main",
+      "nav"
+    ],
+    "preferTables": false
+  },
+  "needs": {
+    "motor": 0,
+    "vision": 0,
+    "cognitive": 0
+  },
+  "contract": "10/10",
+  "reasons": [
+    "BUDGET plan",
+    "FLOW kpi-strip",
+    "FLOW volume-trend",
+    "FLOW alerts-feed",
+    "FLOW failed-tx-table",
+    "FLOW settlements-list",
+    "FLOW disputes-queue",
+    "GLOBAL global-search",
+    "GLOBAL quick-export",
+    "GLOBAL action-log",
+    "DRAWER_RELEVANCE failure-reasons",
+    "DRAWER_RELEVANCE event-timeline",
+    "DRAWER_RELEVANCE resolution-actions",
+    "DRAWER_RELEVANCE related-events",
+    "DRAWER_RELEVANCE settlement-recon",
+    "DRAWER_RELEVANCE tx-detail",
+    "DRAWER_RELEVANCE dispute-evidence",
+    "ARCH plan",
+    "DENSITY plan"
+  ]
+}

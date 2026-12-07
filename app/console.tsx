@@ -16,6 +16,7 @@ import { ProposalBanner } from "@/renderer/ProposalBanner";
 import { SimulatePanel, type Overrides } from "@/renderer/SimulatePanel";
 import { WhyPanel } from "@/renderer/WhyPanel";
 import { Tour } from "./tour";
+import { tourDeviceStep } from "@/lib/morph/tourDevice";
 import { Button, controlStyle } from "@/ui/primitives";
 
 /**
@@ -179,6 +180,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
 
   const intentDef = findIntent(domain.intents, plan.inputs.intent.intentId);
   const titleOf = (id: string) => domain.registry.find((s) => s.id === id)?.title ?? id;
+  const tourDevice = tourDeviceStep(device);
 
   return (
     <DomainProvider value={domain}>
@@ -312,9 +314,12 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
           {showTour && domain.tour ? (
             <Tour
               onInvestigate={() => chooseIntent(domain.tour!.investigate.id, domain.tour!.investigate.text)}
+              // Step 2 simulates a device unlike the real one, so a suggestion
+              // can appear: a phone on a desktop, a wide screen on a phone.
+              device={tourDevice}
               // Not opening the Simulate panel keeps the suggestion banner the
               // next thing after the tour for a keyboard user.
-              onPhone={() => setOverrides({ viewport: { w: 390, h: 844 }, pointer: "coarse" })}
+              onPhone={() => setOverrides(tourDevice.overrides)}
               onWhy={() => setShowWhy(true)}
               onStartOver={() => {
                 setOverrides({});

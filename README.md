@@ -10,7 +10,7 @@ A payments-operations console (synthetic data) whose whole UI is generated from 
 Open the live site (no login) and press **60-second tour**. Each step does the thing for you:
 
 1. **Ask: investigate failures.** The overview dashboard becomes a four-step investigation: Failed transactions → Root cause → Related events → Resolution. The badge at the top shows that the new layout passed its 11 safety checks before it was drawn.
-2. **Simulate a phone.** Nothing moves under you. A suggestion appears with the planner's reasons; choose **Switch layout** and the same task becomes a one-column guided flow with bigger targets.
+2. **Simulate a phone.** Nothing moves under you. A suggestion appears with the planner's reasons; choose **Switch layout** and the same task becomes a one-column guided flow with bigger targets. (On a real phone the page already opened in the phone layout, so this step simulates a wide screen instead and the suggestion goes the other way.)
 3. **Show why.** Every panel, where it went and why, from the planner's own reasons. At the bottom, **Why not?** explains each hidden panel and brings any of them back.
 4. **Undo** restores the exact previous layout.
 5. **Open the benchmark**: scripted measurements against a conventional dashboard, including where the dashboard wins.
@@ -119,7 +119,7 @@ Shown as baseline → MorphDesk; bold marks the better value. **The baseline win
 
 ### Tests
 
-`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **192 unit and invariant tests** (including a 2,500-plan fuzz for each domain), a production build, then against a fresh server:
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **212 unit, invariant and golden-plan tests** (including a 2,500-plan fuzz for each domain, and stored payments plans for the five tasks on desktop and phone, at 300% zoom, keyboard-only and under repeated backtracking, so a change that reshapes a key layout fails until its diff is reviewed), a production build, then against a fresh server:
 - **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus 5 states of the claims console, `/bench` and `/baseline`;
 - **reflow** at 320 px on five pages (no page-level horizontal scroll);
 - a **keyboard walkthrough** of 10 layouts (7 payments, 3 claims) that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
