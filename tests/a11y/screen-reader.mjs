@@ -311,6 +311,9 @@ async function browseText(cdp, selector) {
     },
     { name: "tour", act: async (page) => page.getByRole("button", { name: "60-second tour" }).click() },
     { name: "phone", viewport: { width: 390, height: 844 }, act: chip("Investigate today's failed transactions") },
+    { name: "claims overview", path: "/claims" },
+    { name: "claims triage, every step", path: "/claims", steps: true, act: chip("Triage a new claim") },
+    { name: "claims triage, phone", path: "/claims", viewport: { width: 390, height: 844 }, act: chip("Triage a new claim") },
     { name: "/bench", path: "/bench" },
     { name: "/baseline", path: "/baseline" },
   ];

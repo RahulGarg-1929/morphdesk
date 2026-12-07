@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, DataTable, EmptyState, Field, Panel, StatTile, StatusBadge, controlStyle } from "@/ui/primitives";
 import { ROWS_PER_DENSITY } from "@/ui/density";
 import type { ComponentProps } from "@/lib/domain";
@@ -120,10 +120,22 @@ export function ClaimsQueue({ density }: ComponentProps) {
         onSelect={(c) => selectClaim(c.id)}
         empty="No claims of this type."
         columns={[
-          { key: "id", header: "Claim", render: (c) => c.id },
-          { key: "type", header: "Type", render: (c) => TYPE_LABELS[c.type] },
-          { key: "waiting", header: "Waiting", render: (c) => (data ? ageLabel(c.receivedAt, data.now) : "") },
-          { key: "amount", header: "Amount", numeric: true, render: (c) => inr(c.amount) },
+          // Type under the id, and the id never broken at its hyphen: a phone
+          // keeps the status and the Open button on screen.
+          {
+            key: "id",
+            header: "Claim",
+            render: (c) => (
+              <>
+                <p className="whitespace-nowrap font-medium">{c.id}</p>
+                <p style={{ color: "var(--text-secondary)" }}>{TYPE_LABELS[c.type]}</p>
+              </>
+            ),
+          },
+          ...(density === "spacious"
+            ? []
+            : [{ key: "waiting", header: "Waiting", render: (c: Claim) => (data ? ageLabel(c.receivedAt, data.now) : "") }]),
+          { key: "amount", header: "Amount", numeric: true, render: (c) => <span className="whitespace-nowrap">{inr(c.amount)}</span> },
           {
             key: "status",
             header: "Status",
@@ -131,7 +143,8 @@ export function ClaimsQueue({ density }: ComponentProps) {
               const d = decisionOf(c.id);
               if (d) return <StatusBadge tone="good" label={DECISION_LABELS[d.decision]} />;
               if (missingDocs(c).length > 0) return <StatusBadge tone="warning" label="Documents missing" />;
-              return <StatusBadge tone="neutral" label="Ready" />;
+              if (riskSignals(c).length > 0) return <StatusBadge tone="serious" label="Risk signals" />;
+              return <StatusBadge tone="neutral" label="Ready to decide" />;
             },
           },
         ]}
@@ -246,6 +259,22 @@ export function TriageDecision() {
   const decide = useClaims((s) => s.decide);
   const existing = useDecisionOf(claim?.id);
   const [confirming, setConfirming] = useState<Decision | null>(null);
+  const [lastChoice, setLastChoice] = useState<Decision | null>(null);
+  const buttons = useRef<HTMLDivElement>(null);
+
+  // The buttons pressed here are replaced by the confirm step and back again,
+  // so focus is moved on purpose; otherwise it falls to the page body and a
+  // keyboard user is sent back to the top.
+  useEffect(() => {
+    if (!lastChoice) return;
+    const row = buttons.current;
+    if (!row) return;
+    const target = confirming
+      ? row.querySelector<HTMLButtonElement>("button")
+      : row.querySelector<HTMLButtonElement>(`[data-choice="${lastChoice}"] button:not([disabled])`) ?? row.querySelector<HTMLButtonElement>("button:not([disabled])");
+    target?.focus();
+  }, [confirming, lastChoice]);
+
   if (!claim) return <NoClaim title="Decision" morphKey="triage-decision" />;
 
   const fastOk = canFastTrack(claim);
@@ -266,29 +295,33 @@ export function TriageDecision() {
           ? "Documents complete and no risk rule fired, so fast-track is available."
           : "Fast-track needs complete documents and no risk signals. Route it to a person instead."}
       </p>
-      {confirming ? (
-        <div className="flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
-          <Button variant="danger" onClick={() => commit(confirming)}>
-            Confirm: {options.find((o) => o.id === confirming)?.label.toLowerCase()}
-          </Button>
-          <Button variant="quiet" onClick={() => setConfirming(null)}>
-            Cancel
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
-          {options.map((o) => (
-            <Button
-              key={o.id}
-              variant={o.id === "fast_track" && fastOk ? "primary" : "secondary"}
-              disabled={o.id === "fast_track" && !fastOk}
-              onClick={() => setConfirming(o.id)}
-            >
-              {o.label}…
+      <div ref={buttons} className="flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
+        {confirming ? (
+          <>
+            <Button variant="danger" onClick={() => commit(confirming)}>
+              Confirm: {options.find((o) => o.id === confirming)?.label.toLowerCase()}
             </Button>
-          ))}
-        </div>
-      )}
+            <Button variant="quiet" onClick={() => setConfirming(null)}>
+              Cancel
+            </Button>
+          </>
+        ) : (
+          options.map((o) => (
+            <span key={o.id} data-choice={o.id} className="contents">
+              <Button
+                variant={o.id === "fast_track" && fastOk ? "primary" : "secondary"}
+                disabled={o.id === "fast_track" && !fastOk}
+                onClick={() => {
+                  setLastChoice(o.id);
+                  setConfirming(o.id);
+                }}
+              >
+                {o.label}…
+              </Button>
+            </span>
+          ))
+        )}
+      </div>
       <p aria-live="polite" style={muted}>
         {existing ? `${DECISION_LABELS[existing.decision]}: ${claim.id}. (Simulated: nothing is paid or sent.)` : "No decision yet."}
       </p>

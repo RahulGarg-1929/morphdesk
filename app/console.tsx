@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ContextSnapshot, IntentPlan } from "@/lib/schema";
 import { buildPlan } from "@/lib/planner/plan";
@@ -56,6 +55,8 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   // Declared before the replan effect so it runs first: the morph store must
   // hold this domain's registry before any plan is checked against it.
   useEffect(() => {
+    // Arriving from another domain: this console's first plan is a fresh start.
+    if (useMorph.getState().domainId !== domain.id) planned.current = null;
     enterDomain(domain.id, domain.registry);
   }, [domain, enterDomain]);
 
@@ -410,15 +411,20 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
           </section>
         ) : null}
         {domain.crossLink ? (
-          <p>
-            <Link
+          // In a landmark, like all page content (axe "region" rule caught a bare <p>).
+          <nav aria-label="Other consoles">
+            {/* A plain link, deliberately not next/link: Next keeps a page it
+                navigates away from in the DOM (hidden, via React Activity), and
+                two consoles sharing one morph store and the same element ids
+                must never coexist. A full page load gives each domain a clean start. */}
+            <a
               href={domain.crossLink.href}
               className="mdk-chip inline-flex items-center justify-center rounded-[var(--radius)] border font-medium"
               style={{ minHeight: "var(--target)", paddingInline: "calc(var(--pad) * 0.9)", borderColor: "var(--border)", fontSize: "var(--fs-small)" }}
             >
               {domain.crossLink.label}
-            </Link>
-          </p>
+            </a>
+          </nav>
         ) : null}
         </>
       }
