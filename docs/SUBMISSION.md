@@ -1,5 +1,7 @@
 # SUBMISSION.md — SNH'26 submission kit
 
+> Submitted 8 Dec 2026. Kept as the kit the form was filled from; the form also held the participant's contact details and the video link.
+
 Fields below mirror the Official Rules §Project Submission. Never claim anything untested.
 
 ## Fields

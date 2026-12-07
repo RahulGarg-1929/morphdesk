@@ -1,8 +1,8 @@
 # AGENTS.md — MorphDesk (SNH'26 · Web Development · WD-02 WebMorph)
 
 > Single source of truth for ANY agent or human continuing this project (Claude, Codex, Cursor, Copilot, Gemini CLI…).
-> Read this file fully, then `TASKS.md`. Read `ARCHITECTURE.md` only for the sections you need. `SUBMISSION.md` = submission kit.
-> **Before you stop for any reason (limit, crash, handoff): tick tasks in TASKS.md and add a Handoff log entry below.**
+> Read this file fully, then `docs/TASKS.md`. Read `ARCHITECTURE.md` only for the sections you need. `docs/BRIEF.md` = why the project exists and the standard it is held to. `docs/SUBMISSION.md` = submission kit.
+> **Before you stop for any reason (limit, crash, handoff): tick tasks in docs/TASKS.md and add a Handoff log entry below.**
 
 ## 1. Mission
 Finish in the Top 10 (aim higher) of the Web Development track at the SpectoV National Hackathon (individual, India). Prize: ₹10k + 6-month paid internship at SpectoV (AR/VR assistive-tech startup — **the judges are SpectoV's team**). Owner: Rahul, solo student. Strongest stack: React/Next.js, Node, TypeScript.
@@ -40,22 +40,25 @@ MorphDesk: a payments-operations console (synthetic data) whose whole UI is gene
   Honest limit, stated in the README: the fuzz proves our own rules hold, not that real users perform better.
 - **D-10 Definition of done** — a task is ticked only when `npm run verify` passes. That is the rule, not a suggestion: it runs typecheck, lint, unit tests, a production build and the real-browser axe scan, all from a clean state (CI uses a fresh checkout, and a stale `.next` once hid a real type error). `npm run verify -- quick` skips the build and the browser scan for fast loops, but the full run must pass before ticking. New logic needs new tests. UI work also needs a keyboard-only check by hand. Never tick a task on "it compiles".
 
-## 6. Repo map (target)
+## 6. Repo map
 ```
-app/ (page.tsx, bench/, gallery/, api/intent, api/data/[resource])
-domains/payments-ops/ (registry.ts, intents.ts, components/, data/seed.ts)
-lib/ schema/ signals/ intent/ planner/ morph/ prefs/ diff/ llm/
-renderer/ (Shell, Stage, ComponentHost, archetypes/)
-ui/ (primitives with target-size tokens)
-tests/ (unit/, invariants/, golden/, e2e/)   bench/ (run.ts, scenarios.ts, results.json)
-AGENTS.md CLAUDE.md ARCHITECTURE.md TASKS.md SUBMISSION.md README.md
+app/          routes: / (payments console), /claims, /bench, /baseline, /gallery, api/data/[resource]
+domains/      payments-ops/ (registry, intents, components/, data/) · claims-intake/ (second domain)
+lib/          schema/ planner/ morph/ intent/ signals/ prefs/ diff/ · domain.ts
+renderer/     Shell, ComponentHost, archetypes/, nav/, suggestion banner, why / simulate panels, contract badge, live region
+ui/           primitives with target-size tokens, density, motion, theme, brand
+tests/        unit/ invariants/ golden/ (Vitest) · a11y/ (Playwright: axe, keyboard, screen reader, glass contrast)
+bench/        run.mjs, results.json
+scripts/      verify.mjs (definition of done), server.mjs, vitest.mjs
+docs/         BRIEF.md, TASKS.md, SUBMISSION.md, screenshots/
+AGENTS.md CLAUDE.md ARCHITECTURE.md README.md LICENSE
 ```
 
 ## 7. Commands
-**`npm run verify`** — the definition of done (D-10). Clean typecheck + lint + unit tests + production build + real-browser axe scan, with its own server on a free port. ~45s.
-**`npm run verify -- quick`** — typecheck + lint + unit tests only. ~10s. For fast loops, not for ticking a task.
+**`npm run verify`** — the definition of done (D-10). Clean typecheck + lint + unit tests + production build + real-browser axe, keyboard, screen-reader and glass-contrast checks, with its own server on a free port. A few minutes (236 s in a cloud container on 8 Dec).
+**`npm run verify -- quick`** — typecheck + lint + unit tests only. Under a minute. For fast loops, not for ticking a task.
 
-Individually: `npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run bench` (T14, not yet).
+Individually: `npm run dev` · `npm run typecheck` · `npm run lint` · `npm test` · `npm run build` · `npm run bench` (rebuilds `bench/results.json`; cite its commit).
 `npm run test:a11y` needs a server already running; `npm run verify` handles that for you.
 
 **First-time setup on a new machine:** `npm install`, then `npm i -D playwright` and `npx playwright install chromium` (the axe scan drives a real browser; colour-contrast results are meaningless without one).
@@ -65,7 +68,7 @@ unit (Vitest) → registry consistency → invariants + fuzz (U1/T08) → golden
 Final rehearsal, Dec 5 evening: cold start the live URL in incognito, on a phone, with no LLM key, in a second browser. After feature freeze: fixes and tests only.
 
 ## 8. Rules for agents
-1. Take the first unblocked `[ ]` task in TASKS.md; mark `[~]` when starting, `[x]` only when its acceptance criteria are met.
+1. Take the first unblocked `[ ]` task in docs/TASKS.md; mark `[~]` when starting, `[x]` only when its acceptance criteria are met.
 2. Changing a contract in `lib/schema/*` ⇒ update ARCHITECTURE.md §4 in the same commit and note it in the log.
 3. Keep `main` deployable; small, meaningful commits (judges may inspect history).
 4. No secrets in git; maintain `.env.example`.
@@ -75,14 +78,16 @@ Final rehearsal, Dec 5 evening: cold start the live URL in incognito, on a phone
 8. Cut order if behind: S* → T12 (rage-click only) → T14 to 4 metrics → T16 extras. Never cut T05–T11, T13, T15, T17–T19.
 
 ## 9. Status board (update every session)
-- Phase: **submission** (deadline end of 8 Dec IST; the form allows one submission, no edits)
-- Last completed: final judge-eyes audit, 8 Dec (see the handoff log)
-- Next: owner — upload the demo video where it plays without login, paste its link into the form, submit, screenshot the confirmation
+- Phase: **judging**. Submitted 8 Dec 2026, 01:17 IST (one submission, no edits); evaluation 7–13 Dec, winners 14 Dec.
+- Submitted state: `main` at fc2cbfb. Commits after it change documentation and repository housekeeping only; the handoff log says so for each one.
+- Last completed: repository tidy for judges, 8 Dec (docs and config only; the app is unchanged)
+- Next: owner — be ready to explain any module (docs/BRIEF.md §8 lists the questions)
 - Live URL: https://morphdesk.vercel.app · Repo: https://github.com/RahulGarg-1929/morphdesk (public, CI green)
 - Not built, and disclosed: optional LLM intent path (T11), rage-click / mis-tap / dwell detectors, voice renderer (S3)
 
 ## 10. Handoff log (newest first)
-- 2026-12-08 01:45 IST — Claude (Claude Code, cloud): final judge-eyes audit before the one-shot submission. Walked every route and every step of every task on desktop and phone, light and dark, with console errors captured. FOUND AND FIXED: (1) CONTRACT GAP: reconcile drew Export twice (its last step and the always-available row) while I7 said "each placed once": I7 only counted steps. I7 now counts globals; with that check the old planner fails 168/2,500 fuzz plans; planner now leaves a global the task places in a step out of the global row (0/2,500). The duplicate also threw "Unexpected duplicate view-transition-name: mk-quick-export" in the console when leaving that step. (2) DISPUTE TASK was mis-authored: resolution-actions (retry / contact issuer / mark resolved, needs a selected transaction) was required for disputes, so closure pulled the failures table into "Evidence" and the last step said "No transaction selected". Flow is now Open disputes -> Evidence; queue sorted soonest due first (the caption already said so). (3) HERO: steps 2-4 said "No transaction selected" until a row was opened. New optional `Domain.startTask`: investigate opens the newest failure of the main pattern, dispute opens the soonest due, claims triage opens the claim waiting longest; content only, never layout; an existing choice is kept. (4) Badge count-up showed 3/11, 7/11, 10/11 (caught in the demo video at 0:30); both numbers now count together. (5) Phone: open row's marker covered the first letters of stacked cards (visible once the hero opens a row). (6) "Show more (42 more)" stopped at 50 of 75 failures; now Show all. (7) COG_STRUGGLE said "or pausing a long time" though only going back is live; it now names the signal that fired. Also: branded 404, titles for /baseline and /gallery, create-next-app SVGs removed, stale screenshots replaced and embedded in README. Golden plans regenerated for reconcile x3 and dispute x3 after reviewing the diffs (hero, overview, triage plans unchanged, so plan id da0a44bd in the video still matches). Bench re-run on 583f58e: every MorphDesk number identical; baseline Retry distance +20 px on phone/320 (5116, 5232). Bring-backs 181 -> 189, tests 228 -> 230. Deck numbers to update: 5,096 -> 5,116; commit 34a2120 -> 583f58e; 228 -> 230 tests; 181 -> 189.
+- 2026-12-08 01:35 IST — Claude (Claude Code, cloud): repository tidy for judges, after the submission. DOCS AND CONFIG ONLY: nothing under app/, lib/, renderer/, ui/, domains/, tests/, bench/ or scripts/ changed, so the deployed app is the submitted one. (1) MIT `LICENSE` + package.json description, licence, author, homepage, repository. (2) BRIEF.md, TASKS.md and SUBMISSION.md moved to `docs/` (git renames) with `docs/README.md` as an index; CLAUDE.md now imports `docs/BRIEF.md`; §6 above shows the repo as built; TASKS T18/T19 record the video and the submission. (3) README: badges, contents line, folder table now covers app/ ui/ scripts/ docs/, benchmark notes in paragraphs with the run-to-run history folded into a details block (same text), every library/font/service with its licence, "Who did what", Licence section; the "Architecture" heading kept (the form links #architecture). No number or claim changed. (4) ARCHITECTURE.md: status line + diagram now mark what is designed but not built (LLM path, preference model, feedback buttons, rage-click/mis-tap/dwell), §13 says axe-core and focus moves. (5) .gitignore grouped (same rules), .editorconfig, CI steps named + production build + read-only token. Full verify green on fc2cbfb before any change and again on the final tree. NOT DONE FROM HERE (this session cannot write GitHub settings or releases): repo description and topics, turning off the empty Wiki and Projects tabs, a release for the submitted commit, deleting the 9 merged `claude/*` branches; the owner has the steps. Also corrected the previous entry's time from 01:45 (a guess) to 00:52 IST, when its commit 044bc21 was made.
+- 2026-12-08 00:52 IST — Claude (Claude Code, cloud): final judge-eyes audit before the one-shot submission. Walked every route and every step of every task on desktop and phone, light and dark, with console errors captured. FOUND AND FIXED: (1) CONTRACT GAP: reconcile drew Export twice (its last step and the always-available row) while I7 said "each placed once": I7 only counted steps. I7 now counts globals; with that check the old planner fails 168/2,500 fuzz plans; planner now leaves a global the task places in a step out of the global row (0/2,500). The duplicate also threw "Unexpected duplicate view-transition-name: mk-quick-export" in the console when leaving that step. (2) DISPUTE TASK was mis-authored: resolution-actions (retry / contact issuer / mark resolved, needs a selected transaction) was required for disputes, so closure pulled the failures table into "Evidence" and the last step said "No transaction selected". Flow is now Open disputes -> Evidence; queue sorted soonest due first (the caption already said so). (3) HERO: steps 2-4 said "No transaction selected" until a row was opened. New optional `Domain.startTask`: investigate opens the newest failure of the main pattern, dispute opens the soonest due, claims triage opens the claim waiting longest; content only, never layout; an existing choice is kept. (4) Badge count-up showed 3/11, 7/11, 10/11 (caught in the demo video at 0:30); both numbers now count together. (5) Phone: open row's marker covered the first letters of stacked cards (visible once the hero opens a row). (6) "Show more (42 more)" stopped at 50 of 75 failures; now Show all. (7) COG_STRUGGLE said "or pausing a long time" though only going back is live; it now names the signal that fired. Also: branded 404, titles for /baseline and /gallery, create-next-app SVGs removed, stale screenshots replaced and embedded in README. Golden plans regenerated for reconcile x3 and dispute x3 after reviewing the diffs (hero, overview, triage plans unchanged, so plan id da0a44bd in the video still matches). Bench re-run on 583f58e: every MorphDesk number identical; baseline Retry distance +20 px on phone/320 (5116, 5232). Bring-backs 181 -> 189, tests 228 -> 230. Deck numbers to update: 5,096 -> 5,116; commit 34a2120 -> 583f58e; 228 -> 230 tests; 181 -> 189.
 - 2026-12-07 23:30 IST — Claude (Claude Code, cloud): owner chose GLASS as the default look (PR 8, still unmerged). `<html data-look="glass">`; Ledger stays under Simulate > Style (localStorage morphdesk-look=ledger). Glass: frosted header/nav/step trays over a soft colour field, Inter, shadcn-style neutral primary; solid fallbacks for reduced transparency / raised contrast / no backdrop-filter. Motion pass: sliding step indicator, spring buttons, menu pop, row fades, first-paint settle (gated by html[data-settled]), theme/style cross-fade; all off under reduced motion. NEW CHECK in verify: tests/a11y/glass-contrast.mjs (axe reports glass contrast as incomplete; this measures text against real pixels, 12 views). FOUND BY TOOLS: axe caught white glass buttons under OS dark (tokens now cover media dark); keyboard test caught the phone header at 447 px (intro shortened, same-task preview dropped -> 402); bench caught a 2 px overflow at 320 px (callout min width) and a harness race (first-key layout landing mid-count; harness waits now). Bench re-run on ce2ab9e, README updated. Header is no longer sticky (too tall; 2.4.11).
 - 2026-12-07 19:40 IST — Claude (Claude Code, cloud): design top 5 for a possible resubmission, on branch `claude/project-thread-ulso0t` (PR 8; NOT merged until the owner's Dec 7 submission is done). (1) No dead ends: `dominantFailurePattern()` (pure, tested) drives a "Pattern in the loaded failures" callout in step 1 with "Investigate this pattern"; empty steps 2-4 offer "Open the latest NovaPay gateway timeout" (focus to the step heading); step tabs show findings once a row is open. (3) Phone: header in one row (h1 visually hidden, tools behind "More tools", Escape returns focus), contract badge is a real disclosure, tables stack as cards under 28rem (container query, explicit ARIA table roles) so Amount is never clipped. (5) Charts: grey success, red failures, shaded incident window named in the legend and the chart's text alternative; root-cause top bar red. (4) Intent bar: live preview via aria-describedby (never interrupts typing), Ctrl/Cmd+K, one-time first-visit line. (2) Morph: a desktop "Set aside for this task" chip strip whose chips share their panels' view-transition names, so a leaving panel flies into its chip; badge counts up (aria-hidden; name keeps the real count). FOUND IN THE BROWSER: phone header wrapped to two rows; verify crashed because the tour button moved into More tools on phones (gallery-axe now opens it); the count-up showed "-13231/10" because rAF timestamps can precede performance.now() (clamped). BENCH re-run on 5266095, README updated with what moved and why (baseline phone page longer because stacked tables are shared; desktop MorphDesk text items 26 -> 36 because of the strip and callout). 228 unit tests; verify green.
 - 2026-12-07 17:55 IST — Claude (Claude Code): keyboard focus fix on the hero path. Investigate -> Resolution -> Enter on "Mark resolved…" replaced the pressed button with the confirm step and focus fell to <body>, so a keyboard user was sent to the top and Enter, Enter could not resolve. `ResolutionActions` now moves focus to "Confirm: mark resolved" and back to "Mark resolved…" after Confirm or Cancel. New check in tests/a11y/keyboard.mjs (in verify), shown to fail without the fix. No other behaviour changed; the benchmark task (Retry) is unaffected.
@@ -106,11 +111,11 @@ Final rehearsal, Dec 5 evening: cold start the live URL in incognito, on a phone
 - 2026-12-03 — Claude (claude.ai chat): chose WD-02, domain payments-ops; wrote AGENTS.md, CLAUDE.md, ARCHITECTURE.md, TASKS.md, SUBMISSION.md. No code written. Next: T01.
 
 ## 11. New agent — first 5 minutes
-1. Read this file, then TASKS.md; find the first `[~]` or `[ ]`.
+1. Read this file, then docs/TASKS.md; find the first `[~]` or `[ ]`.
 2. `git log --oneline -10` and `git status`.
 3. `npm run verify` — confirm the repo is green **before** changing anything, so any failure you see later is yours.
 4. Do the task. Keep commits small; `main` stays deployable.
-5. `npm run verify` again. Only then tick it in TASKS.md and add a Handoff log entry here.
+5. `npm run verify` again. Only then tick it in docs/TASKS.md and add a Handoff log entry here.
 
 ## 12. How this project has actually found its bugs
 Tests passing has not meant the thing worked. Every real defect so far came from building it, running it in a real browser, and looking at the result:

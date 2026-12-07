@@ -1,4 +1,3 @@
 @AGENTS.md
 
-@BRIEF.md
-
+@docs/BRIEF.md

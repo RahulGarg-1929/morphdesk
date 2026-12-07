@@ -1,6 +1,8 @@
 # ARCHITECTURE.md — MorphDesk (WD-02 WebMorph)
 
-Status: design v1 (2026-12-03). Until `lib/schema/*` exists, §4 is the source of truth for contracts. Once code exists, **code wins** and this file must be updated in the same commit as any contract change.
+Status: written as the design on 3 Dec 2026, before the code, and updated as it was built. Where this file and the code differ, **the code wins**, and a contract change updates §4 in the same commit.
+
+> **Designed, not built:** the LLM intent path (§8, `POST /api/intent`), the preference model and feedback buttons (§9), and the rage-click, mis-tap and dwell detectors (§9). They are kept here as design and drawn dashed in §3. The [README](README.md) describes only what is built.
 
 ## 1. Summary
 MorphDesk is a payments-operations console (synthetic data) whose entire UI is generated from a typed `LayoutPlan`. Input = intent (typed, clicked, or inferred) + context (device, accessibility needs, behavior). A deterministic constraint planner turns that into a plan; the renderer reconfigures **information hierarchy, navigation, interaction sequence, density and controls** — not just CSS sizes. Every morph is explainable (why-panel + tree diff), reversible (undo), and consent-based when inferred.
@@ -19,18 +21,19 @@ The brief's own example is the hero demo: ~20-widget dashboard → "Investigate 
 ## 3. Data flow
 ```mermaid
 flowchart LR
-  SIG[Signals: device, behavior, history, explicit] --> NEEDS[deriveNeeds]
-  TXT[Intent text / scenario chip] --> INTENT[resolveIntent: LLM optional → deterministic matcher]
+  SIG[Signals: device, behavior, explicit] --> NEEDS[deriveNeeds]
+  TXT[Intent text / scenario chip] --> INTENT[Deterministic intent matcher]
+  LLM[LLM intent path: not built] -.-> INTENT
   NEEDS --> PLAN[Constraint planner]
   INTENT --> PLAN
   REG[Component registry] --> PLAN
-  PREF[Preference model] --> PLAN
+  PREF[Preference model: not built] -.-> PLAN
   PLAN --> VAL[validatePlan invariants + repair]
   VAL --> MORPH[Morph controller: propose / apply / undo / pin]
   MORPH --> REND[Renderer + focus restore + aria-live + view transitions]
   VAL --> EXPL[Reasons + tree diff] --> WHY[Why panel]
-  REND --> DET[Behavior detectors] --> SIG
-  FB[Feedback buttons] --> PREF
+  REND --> DET[Behavior detectors: going back is live] --> SIG
+  FB[Feedback buttons: not built] -.-> PREF
 ```
 
 ## 4. Contracts (zod in `lib/schema/*`; sketch)
@@ -146,7 +149,7 @@ State machine: `idle → proposing(plan, cause) → applying → applied(plan)`;
 
 ## 8. Intent resolution (`lib/intent/*`)
 - **Deterministic matcher** (default): tokenize + light stemming; each intent has weighted keywords and phrase patterns; confidence = normalized overlap; below 0.35 → return `clarify` (top 3 chips) instead of guessing.
-- **LLM** (`POST /api/intent`): input `{text, viewportClass}` only (no PII). Provider behind `lib/llm/client.ts`. Use structured output / tool schema with `intentId` as an **enum** from the catalog, temperature 0, small token cap. Server re-validates with zod. Timeout 5 s (AbortController). Cache: normalized text hash → result, pre-seeded fixtures for demo scenarios. Per-IP token bucket (~20/min; note it is instance-local on serverless). Key is server-side only. Free text is never rendered unescaped; model output can only select from the enum (prompt-injection safe by construction).
+- **LLM** (designed, not built; `POST /api/intent`): input `{text, viewportClass}` only (no PII). Provider behind `lib/llm/client.ts`. Use structured output / tool schema with `intentId` as an **enum** from the catalog, temperature 0, small token cap. Server re-validates with zod. Timeout 5 s (AbortController). Cache: normalized text hash → result, pre-seeded fixtures for demo scenarios. Per-IP token bucket (~20/min; note it is instance-local on serverless). Key is server-side only. Free text is never rendered unescaped; model output can only select from the enum (prompt-injection safe by construction).
 - Any failure → matcher. UI shows a small "AI on / off" toggle and which path produced the plan.
 
 ## 9. Feedback & adaptation (`lib/signals/*`, `lib/prefs/*`)
@@ -187,8 +190,8 @@ Each has compact/comfortable/spacious variants, `data-morph-key`, labelled contr
 **Intent flows:** investigate_failures = failed-tx-table → failure-reasons → tx-detail + event-timeline → related-events → resolution-actions · reconcile_settlement = settlements-list → settlement-recon → quick-export · handle_dispute = disputes-queue → dispute-evidence (evidence is the response; until 8 Dec this flow ended on resolution-actions, which acts on a failed payment, not a dispute) · triage_alerts = alerts-feed → failure-reasons → failed-tx-table · monitor_overview = all widgets (~16–20).
 
 ## 13. Benchmark harness (`bench/*`)
-Playwright + @axe-core/playwright. Scenarios × profiles, each run on **baseline (fixed dashboard)** vs **MorphDesk**. Task: "retry one failed transaction".
-Metrics (proxy, deterministic, reproducible): Tab presses to reach and activate the action (keyboard-only) · clicks/taps · smallest interactive target (px) · interactive elements visible per screen at decision points · horizontal scroll at 320 CSS px / 200–300% zoom · axe violations. Output `bench/results.json`, rendered at `/bench`. Label clearly: simulated proxy metrics, not a user study.
+Playwright + axe-core (`bench/run.mjs`). Scenarios × profiles, each run on **baseline (fixed dashboard)** vs **MorphDesk**. Task: "retry one failed transaction".
+Metrics (proxy, deterministic, reproducible): keyboard focus moves (Tab or Shift+Tab) to reach and activate the action · clicks/taps · smallest interactive target (px) · interactive elements visible per screen at decision points · horizontal scroll at 320 CSS px / 200–300% zoom · axe violations. Output `bench/results.json`, rendered at `/bench`. Label clearly: simulated proxy metrics, not a user study.
 
 ## 14. Scalability story (state honestly)
 Stateless route handlers; planner is a pure function (runs on server, edge or worker) and its output is cacheable by input hash; per-tenant registry/config JSON; a new domain = a new `domains/<name>/` folder exporting one `Domain` (`lib/domain.ts`: registry, intents, components, data hook), plus an optional `startTask(intentId)` that opens the obvious first item when a task is asked for (newest failure of the main pattern, dispute due soonest, claim waiting longest; it changes what panels show, never the layout), passed to `buildPlan({ registry, intents })`, `matchIntent(text, intents)` and `<Console domain>`; payments-ops is the default everywhere. Built: `domains/claims-intake` at `/claims` (S1), with its own 2,500-plan fuzz. Convention to know: at cognitive level 2 the planner keeps only the global with id `global-search`. Navigation between consoles is a full page load on purpose: Next's Activity keeps a left page in the DOM, and two consoles share one morph store and element ids; `LayoutPlan` is JSON and renderer-agnostic, so other renderers (voice, AR/VR, native) could consume it later — a design property, not built.
@@ -196,7 +199,7 @@ Stateless route handlers; planner is a pure function (runs on server, edge or wo
 ## 15. Failure modes
 | Failure | Mitigation |
 |---|---|
-| LLM down/slow/invalid | 5 s timeout → matcher; zod rejects; toggle visible |
+| LLM down/slow/invalid (LLM path not built) | 5 s timeout → matcher; zod rejects; toggle visible |
 | Plan violates invariants | repair → last valid → safe focus-flow |
 | Focus lost on morph | restore by key → stage heading |
 | Morph flip-flopping | hysteresis + cooldown + pin |

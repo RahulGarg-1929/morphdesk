@@ -1,6 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
+# Dependencies
 /node_modules
 /.pnp
 .pnp.*
@@ -10,36 +8,32 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
-
-# next.js
+# Next.js build output
 /.next/
 /out/
-
-# production
 /build
+next-env.d.ts
 
-# misc
-.DS_Store
-*.pem
+# TypeScript
+*.tsbuildinfo
 
-# debug
+# Tests: coverage, and screenshots the a11y scripts write (artefacts, not source)
+/coverage
+tests/a11y/shot-*.png
+
+# Environment files: never commit secrets; .env.example documents the variables
+.env*
+!.env.example
+
+# Vercel
+.vercel
+
+# Logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-!.env.example
-
-# a11y screenshots are artefacts, not source
-tests/a11y/shot-*.png
+# OS and keys
+.DS_Store
+*.pem
