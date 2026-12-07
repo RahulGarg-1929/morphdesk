@@ -952,3 +952,64 @@ details[open] > summary.mdk-summary::before {
   backdrop-filter: var(--glass-blur);
   border-color: var(--glass-line) !important;
 }
+
+/* shadcn-style neutrals for the Glass look: near-black primary in light,
+   near-white in dark; teal stays only as the focus ring. Ratios: #fafafa on
+   #18181b 17.7:1; #18181b on #fafafa 17.7:1. */
+:root[data-look="glass"] {
+  --accent-solid: #18181b;
+  --accent-on: #fafafa;
+  --accent-tint: rgba(24, 24, 27, 0.06);
+  --accent-ink: #18181b;
+  --focus: #0d9488;
+  --control-border: #8b8b94; /* 3.4:1 on white: fields keep a visible edge (1.4.11) */
+}
+:root[data-look="glass"][data-theme="dark"] {
+  --accent-solid: #fafafa;
+  --accent-on: #18181b;
+  --accent-tint: rgba(255, 255, 255, 0.08);
+  --accent-ink: #fafafa;
+  --focus: #5eead4;
+  --control-border: #71717a;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="glass"]:not([data-theme="light"]) {
+    --accent-solid: #fafafa;
+    --accent-on: #18181b;
+    --accent-tint: rgba(255, 255, 255, 0.08);
+    --accent-ink: #fafafa;
+    --focus: #5eead4;
+    --control-border: #71717a;
+  }
+}
+:root[data-look="glass"] .mdk-btn-secondary {
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+}
+:root[data-look="glass"][data-theme="dark"] .mdk-btn-secondary {
+  background: rgba(39, 39, 42, 0.6);
+}
+:root[data-look="glass"] .mdk-btn-primary {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
+:root[data-look="glass"] .mdk-table thead th {
+  background: transparent;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+}
+:root[data-look="glass"] .mdk-table tbody tr:hover {
+  background: rgba(24, 24, 27, 0.03);
+}
+:root[data-look="glass"][data-theme="dark"] .mdk-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+:root[data-look="glass"] .mdk-aside-chip {
+  background: rgba(255, 255, 255, 0.7);
+}
+:root[data-look="glass"][data-theme="dark"] .mdk-aside-chip {
+  background: rgba(39, 39, 42, 0.6);
+}
