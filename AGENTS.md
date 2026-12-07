@@ -1,8 +1,8 @@
 # AGENTS.md — MorphDesk (SNH'26 · Web Development · WD-02 WebMorph)
 
 > Single source of truth for ANY agent or human continuing this project (Claude, Codex, Cursor, Copilot, Gemini CLI…).
-> Read this file fully, then `TASKS.md`. Read `ARCHITECTURE.md` only for the sections you need. `SUBMISSION.md` = submission kit.
-> **Before you stop for any reason (limit, crash, handoff): tick tasks in TASKS.md and add a Handoff log entry below.**
+> Read this file fully, then `docs/TASKS.md`. Read `ARCHITECTURE.md` only for the sections you need. `docs/BRIEF.md` = why the project exists and the standard it is held to. `docs/SUBMISSION.md` = submission kit.
+> **Before you stop for any reason (limit, crash, handoff): tick tasks in docs/TASKS.md and add a Handoff log entry below.**
 
 ## 1. Mission
 Finish in the Top 10 (aim higher) of the Web Development track at the SpectoV National Hackathon (individual, India). Prize: ₹10k + 6-month paid internship at SpectoV (AR/VR assistive-tech startup — **the judges are SpectoV's team**). Owner: Rahul, solo student. Strongest stack: React/Next.js, Node, TypeScript.
@@ -40,15 +40,18 @@ MorphDesk: a payments-operations console (synthetic data) whose whole UI is gene
   Honest limit, stated in the README: the fuzz proves our own rules hold, not that real users perform better.
 - **D-10 Definition of done** — a task is ticked only when `npm run verify` passes. That is the rule, not a suggestion: it runs typecheck, lint, unit tests, a production build and the real-browser axe scan, all from a clean state (CI uses a fresh checkout, and a stale `.next` once hid a real type error). `npm run verify -- quick` skips the build and the browser scan for fast loops, but the full run must pass before ticking. New logic needs new tests. UI work also needs a keyboard-only check by hand. Never tick a task on "it compiles".
 
-## 6. Repo map (target)
+## 6. Repo map
 ```
-app/ (page.tsx, bench/, gallery/, api/intent, api/data/[resource])
-domains/payments-ops/ (registry.ts, intents.ts, components/, data/seed.ts)
-lib/ schema/ signals/ intent/ planner/ morph/ prefs/ diff/ llm/
-renderer/ (Shell, Stage, ComponentHost, archetypes/)
-ui/ (primitives with target-size tokens)
-tests/ (unit/, invariants/, golden/, e2e/)   bench/ (run.ts, scenarios.ts, results.json)
-AGENTS.md CLAUDE.md ARCHITECTURE.md TASKS.md SUBMISSION.md README.md
+app/          routes: / (payments console), /claims, /bench, /baseline, /gallery, api/data/[resource]
+domains/      payments-ops/ (registry, intents, components/, data/) · claims-intake/ (second domain)
+lib/          schema/ planner/ morph/ intent/ signals/ prefs/ diff/ · domain.ts
+renderer/     Shell, ComponentHost, archetypes/, nav/, suggestion banner, why / simulate panels, contract badge, live region
+ui/           primitives with target-size tokens, density, motion, theme, brand
+tests/        unit/ invariants/ golden/ (Vitest) · a11y/ (Playwright: axe, keyboard, screen reader, glass contrast)
+bench/        run.mjs, results.json
+scripts/      verify.mjs (definition of done), server.mjs, vitest.mjs
+docs/         BRIEF.md, TASKS.md, SUBMISSION.md, screenshots/
+AGENTS.md CLAUDE.md ARCHITECTURE.md README.md LICENSE
 ```
 
 ## 7. Commands
@@ -65,7 +68,7 @@ unit (Vitest) → registry consistency → invariants + fuzz (U1/T08) → golden
 Final rehearsal, Dec 5 evening: cold start the live URL in incognito, on a phone, with no LLM key, in a second browser. After feature freeze: fixes and tests only.
 
 ## 8. Rules for agents
-1. Take the first unblocked `[ ]` task in TASKS.md; mark `[~]` when starting, `[x]` only when its acceptance criteria are met.
+1. Take the first unblocked `[ ]` task in docs/TASKS.md; mark `[~]` when starting, `[x]` only when its acceptance criteria are met.
 2. Changing a contract in `lib/schema/*` ⇒ update ARCHITECTURE.md §4 in the same commit and note it in the log.
 3. Keep `main` deployable; small, meaningful commits (judges may inspect history).
 4. No secrets in git; maintain `.env.example`.
@@ -106,11 +109,11 @@ Final rehearsal, Dec 5 evening: cold start the live URL in incognito, on a phone
 - 2026-12-03 — Claude (claude.ai chat): chose WD-02, domain payments-ops; wrote AGENTS.md, CLAUDE.md, ARCHITECTURE.md, TASKS.md, SUBMISSION.md. No code written. Next: T01.
 
 ## 11. New agent — first 5 minutes
-1. Read this file, then TASKS.md; find the first `[~]` or `[ ]`.
+1. Read this file, then docs/TASKS.md; find the first `[~]` or `[ ]`.
 2. `git log --oneline -10` and `git status`.
 3. `npm run verify` — confirm the repo is green **before** changing anything, so any failure you see later is yours.
 4. Do the task. Keep commits small; `main` stays deployable.
-5. `npm run verify` again. Only then tick it in TASKS.md and add a Handoff log entry here.
+5. `npm run verify` again. Only then tick it in docs/TASKS.md and add a Handoff log entry here.
 
 ## 12. How this project has actually found its bugs
 Tests passing has not meant the thing worked. Every real defect so far came from building it, running it in a real browser, and looking at the result:
