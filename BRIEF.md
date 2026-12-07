@@ -75,7 +75,7 @@ their own words. It must work flawlessly, first try, cold, on any machine.
 | Component prioritization | Scoring, capability closure, control budget, drawer |
 | Task-specific navigation | 4 archetypes × 4 nav patterns chosen by the planner |
 | Real-time interface transformation | Morph controller with animation and focus preservation |
-| User feedback and adaptation | Suggestion banner, accept/decline, undo, pin, preference model |
+| User feedback and adaptation | Suggestion banner, accept/decline, undo, pin, going-back detector, per-task memory of suggestion answers |
 
 If a change would weaken any row, it is the wrong change.
 
@@ -171,7 +171,7 @@ diff, why-not with bring-back, benchmark against a fair baseline, 60-second
 tour, README and submission kit.
 
 Deliberately **not** built, and disclosed as such: the optional LLM intent path,
-live behaviour detectors, golden plan tests, a second domain, the voice renderer.
+rage-click / mis-tap / dwell detectors (going back is live since 7 Dec), golden plan tests, a second domain, the voice renderer.
 Do not start any of them now.
 
 ### Screen-reader findings, 5 Dec (NVDA + Brave, live site)

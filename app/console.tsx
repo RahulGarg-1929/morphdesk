@@ -6,6 +6,8 @@ import { buildPlan } from "@/lib/planner/plan";
 import { matchIntent } from "@/lib/intent/matcher";
 import { useMorph, undoCheck, morphSettled } from "@/lib/morph/store";
 import { SSR_CONTEXT, useDeviceContext } from "@/lib/signals/context";
+import { backtracksSignal, freshTracker, recordBack, type BackTracker } from "@/lib/signals/behavior";
+import { stanceOf } from "@/lib/prefs/memory";
 import { findIntent, type Domain } from "@/lib/domain";
 import { PAYMENTS_DOMAIN } from "@/domains/payments-ops/domain";
 import { DomainProvider } from "@/renderer/DomainContext";
@@ -31,10 +33,17 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const [showTour, setShowTour] = useState(false);
 
   const {
-    plan, contract, activeStage, history, pinned, lastAnnouncement, announceSeq, proposal, hysteresis,
-    apply, offer, accept, decline, closeBanner, resetSuggestions, undo, setStage, setPinned,
+    plan, contract, activeStage, history, pinned, lastAnnouncement, announceSeq, proposal, hysteresis, memory,
+    apply, offer, accept, decline, closeBanner, resetSuggestions, undo, setStage, setPinned, loadMemory,
     domainId, enterDomain,
   } = useMorph();
+  /** Live detector: going back to an earlier step, or Undo. Reset when the viewer picks a task. */
+  const [tracker, setTracker] = useState<BackTracker>(freshTracker);
+  const noteBack = () => setTracker((t) => recordBack(t, Date.now()));
+  const shownIntent = plan?.inputs.intent.intentId;
+  // Accepted the simpler layout for this task before: offer it after one step back, not two.
+  const eager = shownIntent ? stanceOf(memory, shownIntent, "behavior") === "welcomed" : false;
+  const backtracks = backtracksSignal(tracker, eager);
   const [overrides, setOverrides] = useState<Overrides>({});
   const [showSimulate, setShowSimulate] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
@@ -47,11 +56,11 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const [intent, setIntent] = useState<IntentPlan>(() => matchIntent(domain.start.text, domain.intents, domain.defaultIntent));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
   const [showDrawer, setShowDrawer] = useState(false);
-  const planned = useRef<{ intent: IntentPlan; include: string[] } | null>(null);
-  const context = useMemo<ContextSnapshot>(
-    () => (Object.keys(overrides).length > 0 ? { ...device, overrides } : device),
-    [device, overrides],
-  );
+  const planned = useRef<{ intent: IntentPlan; include: string[]; backtracks: number } | null>(null);
+  const context = useMemo<ContextSnapshot>(() => {
+    const withBehavior = backtracks > 0 ? { ...device, behavior: { ...device.behavior, backtracks } } : device;
+    return Object.keys(overrides).length > 0 ? { ...withBehavior, overrides } : withBehavior;
+  }, [device, overrides, backtracks]);
 
   // Declared before the replan effect so it runs first: the morph store must
   // hold this domain's registry before any plan is checked against it.
@@ -64,6 +73,10 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    loadMemory();
+  }, [loadMemory]);
 
   // Speak each announcement once, after the commit that caused it. The region
   // itself lives in the root layout; announce() sets its text a task later.
@@ -81,17 +94,35 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   // controller applies it only if nothing moves, otherwise it asks first.
   // Wait for the first real device reading, so a phone never sees a desktop
   // layout flash and then a suggestion to fix it.
+  //
+  // A behaviour signal (going back) is offered the same way, never applied:
+  // it goes through the same contract check and the same consent banner.
   useEffect(() => {
     if (device === SSR_CONTEXT) return;
-    const candidate = buildPlan({ intent, context, include, registry: domain.registry, intents: domain.intents });
     const last = planned.current;
+    const shown = useMorph.getState().plan;
     if (!last || last.intent !== intent || last.include !== include) {
-      planned.current = { intent, include };
-      apply(candidate, "explicit");
+      planned.current = { intent, include, backtracks };
+      // A bring-back from the drawer keeps the simpler layout only if the
+      // viewer accepted it; otherwise a declined suggestion would sneak in.
+      const struggleShown = shown?.inputs.needs.provenance.some((r) => r.code.startsWith("COG_STRUGGLE")) ?? false;
+      const explicitContext = struggleShown ? context : { ...context, behavior: device.behavior };
+      apply(buildPlan({ intent, context: explicitContext, include, registry: domain.registry, intents: domain.intents }), "explicit");
     } else {
-      offer(candidate, "device");
+      // Plan for what is on screen now. After Undo that can be an earlier
+      // task, and a suggestion must be about the layout the viewer is looking at.
+      const candidate = buildPlan({
+        intent: shown?.inputs.intent ?? intent,
+        include: shown?.inputs.include ?? include,
+        context,
+        registry: domain.registry,
+        intents: domain.intents,
+      });
+      const cause = backtracks !== last.backtracks ? "behavior" : "device";
+      planned.current = { ...last, backtracks };
+      offer(candidate, cause);
     }
-  }, [intent, include, context, device, apply, offer, domain]);
+  }, [intent, include, context, device, backtracks, apply, offer, domain]);
 
   // After "Show" in the drawer: go to the step that now holds the component
   // and put focus on it, because the button that was pressed is gone.
@@ -150,6 +181,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     }
     setClarify(undefined);
     setInclude([]);
+    setTracker(freshTracker());
     setIntent(resolved);
     setFocusStageFor(resolved.intentId);
   };
@@ -157,6 +189,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const chooseIntent = (id: IntentPlan["intentId"], label: string) => {
     setClarify(undefined);
     setInclude([]);
+    setTracker(freshTracker());
     setFocusStageFor(id);
     setText(label);
     setIntent({ intentId: id, confidence: 1, slots: {}, source: "scenario" });
@@ -187,7 +220,10 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     <Shell
       plan={plan}
       activeStage={activeStage}
-      onStage={setStage}
+      onStage={(index) => {
+        if (index < activeStage) noteBack();
+        setStage(index);
+      }}
       header={
         <div className="mx-auto flex w-full max-w-7xl flex-col" style={{ gap: "var(--gap)" }}>
           <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>
@@ -206,7 +242,16 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
                 </Button>
               ) : null}
               <ContractBadge contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
-              <Button onClick={undo} disabled={history.length === 0}>
+              <Button
+                onClick={() => {
+                  undo();
+                  // Count it once the undone layout is on screen: with a view
+                  // transition the store updates a frame later, and a
+                  // suggestion made before that would be about the old layout.
+                  void morphSettled().then(noteBack);
+                }}
+                disabled={history.length === 0}
+              >
                 Undo
               </Button>
               <Button ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
@@ -349,6 +394,9 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               hysteresis={hysteresis}
               pinned={pinned}
               onResetSuggestions={resetSuggestions}
+              tracker={tracker}
+              memory={memory}
+              intentId={plan.inputs.intent.intentId}
             />
           ) : null}
 
