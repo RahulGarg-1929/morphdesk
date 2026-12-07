@@ -123,6 +123,55 @@ for (const t of THEMES) {
     }
   }
 }
+
+// Header pop-overs must sit on top of the content and on screen. Glass panels
+// blur what is behind them, which makes each one its own layer; the safety
+// checks panel was once painted over by the step below the header, and on a
+// phone it hung off the left edge.
+for (const lookName of ["glass", "ledger"]) {
+  for (const [deviceName, opts] of DEVICES) {
+    const context = await browser.newContext({ ...opts, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    await context.addInitScript(
+      `try{localStorage.removeItem('morphdesk-theme');${lookName === "ledger" ? "localStorage.setItem('morphdesk-look','ledger');" : "localStorage.removeItem('morphdesk-look');"}}catch(e){}`,
+    );
+    const page = await context.newPage();
+    await page.goto(BASE, { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+    await page.waitForTimeout(800);
+    await page.locator("#intent-input").fill("Investigate today's failed transactions");
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const popovers = [["safety checks", "button[aria-controls='contract-panel']", "contract-panel"]];
+    if (deviceName === "phone") popovers.push(["More tools", "button[aria-controls='more-tools']", "more-tools"]);
+    for (const [label, trigger, id] of popovers) {
+      await page.locator(trigger).click();
+      await page.waitForTimeout(400);
+      const r = await page.evaluate((panelId) => {
+        const pop = document.getElementById(panelId);
+        const bb = pop.getBoundingClientRect();
+        let covered = 0;
+        let total = 0;
+        for (let y = bb.top + 6; y < Math.min(bb.bottom, innerHeight) - 4; y += 12)
+          for (let x = bb.left + 8; x < bb.right - 4; x += 24) {
+            total += 1;
+            if (!pop.contains(document.elementFromPoint(x, y))) covered += 1;
+          }
+        return { covered, total, left: bb.left, right: bb.right, width: innerWidth };
+      }, id);
+      const onScreen = r.left >= 0 && r.right <= r.width;
+      const ok = r.total > 0 && r.covered === 0 && onScreen;
+      if (!ok) failures += 1;
+      console.log(
+        `${ok ? "PASS" : "FAIL"}  header pop-over on top · ${lookName} · ${deviceName} · ${label}  (${r.total - r.covered}/${r.total} points visible${onScreen ? "" : `, off screen: ${Math.round(r.left)}-${Math.round(r.right)} of ${r.width}`})`,
+      );
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(200);
+    }
+    await context.close();
+  }
+}
+
 await browser.close();
 console.log(failures === 0 ? "PASS  glass contrast" : `FAIL  glass contrast (${failures} views)`);
 process.exit(failures === 0 ? 0 : 1);
