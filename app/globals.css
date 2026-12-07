@@ -744,3 +744,211 @@ details[open] > summary.mdk-summary::before {
     display: contents;
   }
 }
+
+/* ---- Glass look (preview) -------------------------------------------------
+   Opt-in style, set by data-look="glass" on <html> (Simulate panel > Style).
+   Frosted cards over a soft colour field, each step a clearly bounded section.
+   Contrast holds without the blur: cards are at least 78% opaque over a pale
+   field, so text is measured against near-solid colour. Users who ask for
+   less transparency, or raised contrast, get solid cards. */
+:root[data-look="glass"] {
+  --glass-card: rgba(255, 255, 255, 0.8);
+  --glass-tray: rgba(255, 255, 255, 0.42);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --glass-line: rgba(24, 24, 27, 0.08);
+  --glass-blur: blur(20px) saturate(1.7);
+  --font-display: "Inter Variable", system-ui, sans-serif;
+  --font-system: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --surface-1: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #e9e9ec;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --border: rgba(24, 24, 27, 0.09);
+  --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.05), 0 8px 24px -12px rgba(24, 24, 27, 0.18);
+  --shadow-raised: 0 2px 6px rgba(24, 24, 27, 0.06), 0 24px 48px -16px rgba(24, 24, 27, 0.28);
+}
+:root[data-look="glass"][data-theme="dark"] {
+  --glass-card: rgba(24, 24, 27, 0.78);
+  --glass-tray: rgba(39, 39, 42, 0.38);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-line: rgba(255, 255, 255, 0.08);
+  --surface-1: #18181b;
+  --surface-2: #0b0b0d;
+  --surface-3: #27272a;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --border: rgba(255, 255, 255, 0.1);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="glass"]:not([data-theme="light"]) {
+    --glass-card: rgba(24, 24, 27, 0.78);
+    --glass-tray: rgba(39, 39, 42, 0.38);
+    --glass-edge: rgba(255, 255, 255, 0.1);
+    --glass-line: rgba(255, 255, 255, 0.08);
+    --surface-1: #18181b;
+    --surface-2: #0b0b0d;
+    --surface-3: #27272a;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --border: rgba(255, 255, 255, 0.1);
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+    --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* The colour field behind the glass: three soft washes, fixed, pale enough
+   that no text ever sits on a saturated colour. */
+:root[data-look="glass"] body {
+  background:
+    radial-gradient(48rem 36rem at 4% 0%, rgba(45, 212, 191, 0.38), transparent 62%),
+    radial-gradient(44rem 34rem at 100% 6%, rgba(129, 140, 248, 0.36), transparent 62%),
+    radial-gradient(52rem 38rem at 60% 100%, rgba(244, 114, 182, 0.26), transparent 62%),
+    radial-gradient(30rem 24rem at 30% 55%, rgba(56, 189, 248, 0.16), transparent 70%),
+    var(--surface-2);
+  background-attachment: fixed;
+}
+:root[data-look="glass"][data-theme="dark"] body {
+  background:
+    radial-gradient(48rem 36rem at 4% 0%, rgba(20, 184, 166, 0.28), transparent 62%),
+    radial-gradient(44rem 34rem at 100% 6%, rgba(99, 102, 241, 0.3), transparent 62%),
+    radial-gradient(52rem 38rem at 60% 100%, rgba(219, 39, 119, 0.18), transparent 62%),
+    var(--surface-2);
+  background-attachment: fixed;
+}
+
+/* Cards: frosted, with a bright top edge like a pane of glass. */
+:root[data-look="glass"] .mdk-panel,
+:root[data-look="glass"] .mdk-raised {
+  background: var(--glass-card) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 16px !important;
+}
+
+/* The header becomes a floating glass card; on wide screens it stays in reach
+   while the page scrolls (on a phone it would cover too much, so it scrolls). */
+:root[data-look="glass"] [data-plan] > header {
+  margin: 12px auto 0;
+  width: calc(100% - 24px);
+  max-width: calc(80rem - 16px);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 20px;
+  background: var(--glass-card) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-card);
+}
+@media (min-width: 1024px) {
+  :root[data-look="glass"] [data-plan] > header {
+    position: sticky;
+    top: 12px;
+    z-index: 30;
+  }
+}
+:root[data-look="glass"] .mdk-brandbar {
+  display: none;
+}
+:root[data-look="glass"] .mdk-command {
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 14px;
+}
+:root[data-look="glass"][data-theme="dark"] .mdk-command {
+  background: rgba(9, 9, 11, 0.55);
+}
+
+/* Navigation as glass: the section list is a card, the step tabs a pill rail. */
+:root[data-look="glass"] nav[aria-label="Sections"] {
+  background: var(--glass-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: var(--shadow-card);
+}
+:root[data-look="glass"] nav[aria-label="Task steps"] > ul[role="tablist"] {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--glass-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  padding: 6px;
+  box-shadow: var(--shadow-card);
+}
+:root[data-look="glass"] section[aria-labelledby="drawer-heading"] {
+  background: var(--glass-tray) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px dashed var(--glass-edge) !important;
+  border-radius: 18px !important;
+}
+
+/* Each step is its own tray: a lighter pane that bounds the panels inside it,
+   so sections read as separate places without heavy lines. */
+:root[data-look="glass"] #morph-main > section {
+  background: var(--glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 22px;
+  padding: calc(var(--pad) * 1.25);
+}
+:root[data-look="glass"] #morph-main > section > h2,
+:root[data-look="glass"] #morph-main > section > div > h2 {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Inset tiles (KPIs, callouts) sit on the card as quiet wells. */
+:root[data-look="glass"] .mdk-inset {
+  background: rgba(244, 244, 245, 0.7);
+}
+:root[data-look="glass"][data-theme="dark"] .mdk-inset {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Solid fallbacks: asked for less transparency, raised contrast, or a
+   browser without backdrop-filter. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-look="glass"] .mdk-panel,
+  :root[data-look="glass"] .mdk-raised,
+  :root[data-look="glass"] [data-plan] > header,
+  :root[data-look="glass"] #morph-main > section {
+    background: var(--surface-1) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-look="glass"] .mdk-panel,
+  :root[data-look="glass"] .mdk-raised,
+  :root[data-look="glass"] [data-plan] > header {
+    background: var(--surface-1) !important;
+  }
+}
+:root[data-look="glass"] [data-contrast="high"] .mdk-panel,
+:root[data-look="glass"] [data-contrast="high"] #morph-main > section {
+  background: var(--surface-1) !important;
+  backdrop-filter: none;
+}
+/* On a phone the tray keeps its edge but gives the panels the width back. */
+@media (max-width: 639px) {
+  :root[data-look="glass"] #morph-main > section {
+    padding: 6px;
+    border-radius: 18px;
+  }
+}
+:root[data-look="glass"] nav.sticky.bottom-0 {
+  background: var(--glass-card) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-line) !important;
+}
