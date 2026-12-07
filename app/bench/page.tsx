@@ -36,6 +36,21 @@ const METRICS: {
     better: "lower",
   },
   {
+    label: "Screen reader: text items before Retry",
+    hint:
+      "Read from Chrome's accessibility tree (what NVDA and JAWS are given) when acting, from the top of the page: each piece of text in its own element counts once. A screen reader may group some, such as a table row, so real arrow-key counts differ.",
+    mode: "pointer",
+    value: (r) => r.readingStops,
+    better: "lower",
+  },
+  {
+    label: "Screen reader: headings before Retry",
+    hint: "Headings above the Retry button when acting: presses of H for a user who skims by heading, from the top of the page.",
+    mode: "pointer",
+    value: (r) => r.headingsBefore,
+    better: "lower",
+  },
+  {
     label: "Smallest interactive target",
     hint: "Smallest width or height of any visible interactive element when acting. WCAG 2.2 SC 2.5.8 asks for 24 px.",
     mode: "pointer",
@@ -196,7 +211,7 @@ export default function BenchPage() {
           <p className="mt-1" style={{ fontSize: "var(--fs-small)" }}>
             MorphDesk trades clicks for focus. Splitting the task into steps costs more clicks or taps than one long page; the baseline wins
             that row on every profile. In return each screen has fewer things on it, the action sits nearer the top, keyboard users need
-            fewer focus moves, and targets grow on touch screens. Both pass the automated checks and neither scrolls sideways at 320 px; the
+            fewer focus moves, a screen reader meets far less before the action, and targets grow on touch screens. Both pass the automated checks and neither scrolls sideways at 320 px; the
             baseline did too until this benchmark found a bug in a table component they share, which is now fixed for both. Whether the
             trade helps real people is what a user study would have to show; this page does not claim it.
           </p>

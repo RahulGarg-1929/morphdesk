@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T12:36:38.039Z",
-  "commit": "2bac654",
+  "generatedAt": "2026-12-07T12:30:21.307Z",
+  "commit": "4655643",
   "task": "Retry one failed transaction",
   "disclaimer": "Simulated proxy metrics from a scripted Chromium session. Not a user study.",
   "profiles": [
@@ -43,7 +43,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1340,
+      "readingStops": 173,
+      "headingsBefore": 12,
+      "actionTopPx": 1394,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -64,7 +66,9 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 518,
+      "readingStops": 26,
+      "headingsBefore": 3,
+      "actionTopPx": 487,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -83,7 +87,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1340,
+      "readingStops": 173,
+      "headingsBefore": 12,
+      "actionTopPx": 1394,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -104,7 +110,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 327,
+      "readingStops": 26,
+      "headingsBefore": 3,
+      "actionTopPx": 309,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -123,7 +131,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3053,
+      "readingStops": 173,
+      "headingsBefore": 12,
+      "actionTopPx": 3179,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -147,7 +157,9 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 935,
+      "readingStops": 25,
+      "headingsBefore": 3,
+      "actionTopPx": 846,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -166,7 +178,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3053,
+      "readingStops": 173,
+      "headingsBefore": 12,
+      "actionTopPx": 3179,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -190,7 +204,9 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 935,
+      "readingStops": 25,
+      "headingsBefore": 3,
+      "actionTopPx": 846,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -209,7 +225,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3400,
+      "readingStops": 173,
+      "headingsBefore": 12,
+      "actionTopPx": 3577,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -233,7 +251,9 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1172,
+      "readingStops": 25,
+      "headingsBefore": 3,
+      "actionTopPx": 1049,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -252,7 +272,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3400,
+      "readingStops": 173,
+      "headingsBefore": 12,
+      "actionTopPx": 3577,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -276,7 +298,9 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 659,
+      "readingStops": 25,
+      "headingsBefore": 3,
+      "actionTopPx": 618,
       "axeViolations": 0,
       "axeRules": []
     }
