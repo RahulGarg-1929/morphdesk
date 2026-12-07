@@ -110,24 +110,24 @@ Design notes and contracts in full: [ARCHITECTURE.md](ARCHITECTURE.md). Build lo
 
 ### Benchmark (simulated proxy metrics, not a user study)
 
-Task: retry one failed transaction. The baseline at `/baseline` is built from the same components, data and styles, with all 16 panels on one responsive page. MorphDesk is charged for every step, including stating the task. Measured by a scripted Chromium session (`npm run bench`) on commit `d2d7a7c`:
+Task: retry one failed transaction. The baseline at `/baseline` is built from the same components, data and styles, with all 16 panels on one responsive page. MorphDesk is charged for every step, including stating the task. Measured by a scripted Chromium session (`npm run bench`) on commit `5266095`:
 
 | | Desktop 1440 px | Phone 390 px | 320 px (≈400% zoom) |
 |---|---|---|---|
-| Keyboard focus moves to finish (fewer is better) | 25 → **17** | 25 → **17** | 25 → **18** |
+| Keyboard focus moves to finish (fewer is better) | 26 → **15** | 26 → **12** | 26 → **13** |
 | Clicks or taps to finish (fewer is better) | **2** → 4 | **2** → 7 | **2** → 7 |
-| Interactive elements on the page when acting | 38 → **24** | 38 → **23** | 38 → **23** |
-| Screen reader: text items before Retry, from the top of the page | 173 → **26** | 173 → **25** | 173 → **25** |
+| Interactive elements on the page when acting | 39 → **24** | 39 → **20** | 39 → **20** |
+| Screen reader: text items before Retry, from the top of the page | 178 → **36** | 178 → **16** | 178 → **16** |
 | Screen reader: headings before Retry | 12 → **3** | 12 → **3** | 12 → **3** |
 | Smallest target (larger is better) | 32 → 32 px | 32 → **48 px** | 32 → 32 px |
-| Retry button, distance from top of page (less is better) | 1340 → **327 px** | 3053 → **935 px** | 3400 → **659 px** |
+| Retry button, distance from top of page (less is better) | 1440 → **388 px** | 4860 → **501 px** | 5171 → **402 px** |
 | Horizontal scroll / axe violations | 0 / 0 both | 0 / 0 both | 0 / 0 both |
 
-Shown as baseline → MorphDesk; bold marks the better value. **The baseline wins on clicks and taps everywhere**: splitting the task into steps costs activations. In return each screen has fewer things on it, the action sits near the top, keyboard users need fewer focus moves, and touch targets grow. MorphDesk does not force that trade: ask for a monitoring task on a wide screen and the planner returns the dashboard, because that is the right shape there. The guided flow appears when the task is a sequence or the context is constrained. Whether that trade helps real people is what a user study would have to show; this does not claim it. The two screen-reader rows are read from Chrome's accessibility tree, the tree NVDA and JAWS are given, at the moment of acting; a screen reader may group some items (a table row, for example), so they are not arrow-key counts. Full table and method: [/bench](https://morphdesk.vercel.app/bench), [bench/run.mjs](bench/run.mjs).
+Shown as baseline → MorphDesk; bold marks the better value. **The baseline wins on clicks and taps everywhere**: splitting the task into steps costs activations. In return each screen has fewer things on it, the action sits near the top, keyboard users need fewer focus moves, and touch targets grow. MorphDesk does not force that trade: ask for a monitoring task on a wide screen and the planner returns the dashboard, because that is the right shape there. The guided flow appears when the task is a sequence or the context is constrained. Whether that trade helps real people is what a user study would have to show; this does not claim it. The two screen-reader rows are read from Chrome's accessibility tree, the tree NVDA and JAWS are given, at the moment of acting; a screen reader may group some items (a table row, for example), so they are not arrow-key counts. Changes since the previous run (`d2d7a7c`), so the numbers can be traced: the baseline grew because both pages share components, and on a phone a table now stacks each row as a card instead of scrolling sideways, which makes the 16-panel page much longer (Retry 3053 → 4860 px); the baseline also gained the failure-pattern button. On a wide screen MorphDesk got slightly worse (text items 26 → 36, Retry 327 → 388 px), because the header now names what the layout set aside and the first step leads with the failure pattern. Full table and method: [/bench](https://morphdesk.vercel.app/bench), [bench/run.mjs](bench/run.mjs).
 
 ### Tests
 
-`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **225 unit, invariant and golden-plan tests** (including a 2,500-plan fuzz for each domain, and stored payments plans for the five tasks on desktop and phone, at 300% zoom, keyboard-only and under repeated backtracking, so a change that reshapes a key layout fails until its diff is reviewed), a production build, then against a fresh server:
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **228 unit, invariant and golden-plan tests** (including a 2,500-plan fuzz for each domain, and stored payments plans for the five tasks on desktop and phone, at 300% zoom, keyboard-only and under repeated backtracking, so a change that reshapes a key layout fails until its diff is reviewed), a production build, then against a fresh server:
 - **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus 5 states of the claims console, `/bench` and `/baseline`;
 - **reflow** at 320 px on five pages (no page-level horizontal scroll);
 - a **keyboard walkthrough** of 10 layouts (7 payments, 3 claims) that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
