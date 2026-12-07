@@ -5,7 +5,8 @@ import { useMorph } from "@/lib/morph/store";
 import { freshHysteresis } from "@/lib/morph/proposals";
 import { emptyMemory } from "@/lib/prefs/memory";
 import { backtracksSignal, freshTracker, recordBack } from "@/lib/signals/behavior";
-import { IntentIdSchema, type ContextSnapshot } from "@/lib/schema";
+import { type ContextSnapshot } from "@/lib/schema";
+import { PAYMENTS_INTENT_IDS } from "@/domains/payments-ops/intents";
 import { ctx, desktop, phone } from "../helpers";
 
 /**
@@ -17,7 +18,7 @@ import { ctx, desktop, phone } from "../helpers";
 describe("Morph Contract — going-back detector", () => {
   it("every detector-driven plan passes the contract and is only ever proposed", () => {
     let checked = 0;
-    for (const intentId of IntentIdSchema.options) {
+    for (const intentId of PAYMENTS_INTENT_IDS) {
       const intent = { intentId, confidence: 1, slots: {}, source: "scenario" as const };
       for (const device of [desktop, phone, ctx({ zoom: 2 }), ctx({ keyboardOnly: true })]) {
         useMorph.setState({ plan: null, contract: null, history: [], proposal: null, pinned: false, hysteresis: freshHysteresis(), memory: emptyMemory() });

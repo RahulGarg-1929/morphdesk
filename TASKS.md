@@ -19,7 +19,7 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 
 ## Day 2 — intelligence, accessibility, feedback (≈10h)
 - [x] **T07 Full constraint planner** (2.5h) — needs→effects, load budget, closure, drawer, density, a11y block, Reasons, validate+repair. needs: T06.
-- [ ] **T08 Invariant + golden tests** (1.5h) — I1–I11, 5 golden scenarios. needs: T07. **AC:** all pass in CI.
+- [x] **T08 Invariant + golden tests** (1.5h) — I1–I11, 5 golden scenarios. needs: T07. **AC:** all pass in CI. *Done 2026-12-07: `tests/golden/plans.test.ts` stores 14 plans as readable JSON in `tests/golden/plans/` (the 5 ARCHITECTURE §16 scenarios + each task on desktop and phone); each also checks determinism (I6) and the contract. A changed layout fails until regenerated with `-u` and the JSON diff is reviewed.*
 - [x] **T09 Morph controller** (2h) — propose/apply/undo/pin, focus restore, aria-live, view transitions, reduced-motion. needs: T07. **AC:** keyboard user keeps focus through a morph; Undo restores exact `plan.id`. *Done 2026-12-05: apply/undo/pin, propose banner (Switch layout / Not now, Undo right after accepting), hysteresis (60 s cooldown, off after 2 dismissals, undo counts as a dismissal), View Transitions per component (skipped under reduced motion). Verified by keyboard in Chromium.*
 - [x] **T10 Signals + needs + proposals + Simulate-context panel** (1.5h) — device signals, `deriveNeeds`, proposal banner; panel to override viewport/pointer/zoom/contrast/reduced-motion so judges see adaptation on desktop. needs: T09. *Done 2026-12-05: Simulate panel (width, zoom, pointer, keyboard-only, contrast, motion, data saver) shows what the planner infers and the suggestion state; structural changes are proposed, spacing/contrast/motion-only changes follow the device. Axe covers panel + banner, light and dark.*
 - [ ] **T11 LLM intent API** (1.5h) — `/api/intent`, provider adapter, zod, 5 s timeout, cache + fixtures, rate limit, AI on/off toggle. needs: T06. **AC:** works with key unset (falls back silently).
@@ -41,7 +41,7 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 
 ## Stretch (only if ahead — never at the cost of Day-3 items)
 - [ ] **S3 Voice renderer** (2h) — same `LayoutPlan` spoken as a linear audio guide (Web Speech API). Only if T01–T13 are green on Day 3 morning. Describe honestly: a second renderer over one plan, not an AR/VR product.
-- [ ] **S1 Second domain** `claims-intake` (3h) — proves "new domain = new registry".
+- [x] **S1 Second domain** `claims-intake` (3h) — proves "new domain = new registry". *Done 2026-12-07 (branch, PR not merged): `/claims`, 8 components, 2 intents (overview, triage a new claim), seeded synthetic claims, 4 fixed risk rules. Shared code changed once to take a domain (`lib/domain.ts`); planner rules and contract untouched; payments plan ids and fuzz result unchanged. Claims fuzz 2500/0. Axe, reflow, keyboard and glued-text checks cover /claims.*
 - [ ] **S2 Command palette (Ctrl+K)** (1h) — fast intent entry, keyboard-first.
 
 ## Cut order if behind

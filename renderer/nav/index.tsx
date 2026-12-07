@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { Button, cx } from "@/ui/primitives";
-import { getSpec } from "@/domains/payments-ops/registry";
+import { useTitleOf } from "../DomainContext";
 
 interface NavProps {
   plan: LayoutPlan;
@@ -13,6 +13,7 @@ interface NavProps {
 
 /** Monitoring: jump links down a long page. */
 export function Sidebar({ plan }: NavProps) {
+  const titleOf = useTitleOf();
   return (
     <nav aria-label="Sections" className="min-w-0 lg:sticky lg:top-4">
       <ul className="flex flex-wrap lg:flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
@@ -24,7 +25,7 @@ export function Sidebar({ plan }: NavProps) {
                 className="inline-flex items-center rounded-[var(--radius)] border px-3"
                 style={{ minHeight: "var(--target)", fontSize: "var(--fs-small)", borderColor: "var(--border)" }}
               >
-                {getSpec(node.id)?.title ?? node.id}
+                {titleOf(node.id)}
               </a>
             </li>
           )),

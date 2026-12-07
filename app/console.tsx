@@ -8,9 +8,9 @@ import { useMorph, undoCheck, morphSettled } from "@/lib/morph/store";
 import { SSR_CONTEXT, useDeviceContext } from "@/lib/signals/context";
 import { backtracksSignal, freshTracker, recordBack, type BackTracker } from "@/lib/signals/behavior";
 import { stanceOf } from "@/lib/prefs/memory";
-import { INTENTS, getIntentDef } from "@/domains/payments-ops/intents";
-import { getSpec } from "@/domains/payments-ops/registry";
-import { usePayments } from "@/domains/payments-ops/store";
+import { findIntent, type Domain } from "@/lib/domain";
+import { PAYMENTS_DOMAIN } from "@/domains/payments-ops/domain";
+import { DomainProvider } from "@/renderer/DomainContext";
 import { Shell } from "@/renderer/Shell";
 import { announce } from "@/renderer/LiveRegion";
 import { ContractBadge } from "@/renderer/ContractBadge";
@@ -18,26 +18,24 @@ import { ProposalBanner } from "@/renderer/ProposalBanner";
 import { SimulatePanel, type Overrides } from "@/renderer/SimulatePanel";
 import { WhyPanel } from "@/renderer/WhyPanel";
 import { Tour } from "./tour";
+import { tourDeviceStep } from "@/lib/morph/tourDevice";
 import { Button, controlStyle } from "@/ui/primitives";
 
-const SCENARIOS: { id: IntentPlan["intentId"]; text: string }[] = [
-  { id: "investigate_failures", text: "Investigate today's failed transactions" },
-  { id: "monitor_overview", text: "Show me everything" },
-  { id: "reconcile_settlement", text: "Reconcile settlements" },
-  { id: "handle_dispute", text: "Respond to a dispute" },
-  { id: "triage_alerts", text: "What is on fire?" },
-];
-
-export function Console() {
+/**
+ * The console every domain runs in. It knows nothing about any domain: the
+ * registry, the task catalogue, the components and the data all come in
+ * through `domain`. Payments-ops is the default.
+ */
+export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
+  const SCENARIOS = domain.scenarios;
   const device = useDeviceContext();
-  const loadData = usePayments((s) => s.load);
-  const dataStatus = usePayments((s) => s.status);
-  const dataError = usePayments((s) => s.error);
+  const { load: loadData, status: dataStatus, error: dataError } = domain.useData();
   const [showTour, setShowTour] = useState(false);
 
   const {
     plan, contract, activeStage, history, pinned, lastAnnouncement, announceSeq, proposal, hysteresis, memory,
     apply, offer, accept, decline, closeBanner, resetSuggestions, undo, setStage, setPinned, loadMemory,
+    domainId, enterDomain,
   } = useMorph();
   /** Live detector: going back to an earlier step, or Undo. Reset when the viewer picks a task. */
   const [tracker, setTracker] = useState<BackTracker>(freshTracker);
@@ -55,7 +53,7 @@ export function Console() {
   /** Set by an explicit intent change; cleared once focus has moved. */
   const [focusStageFor, setFocusStageFor] = useState<IntentPlan["intentId"] | null>(null);
   const [text, setText] = useState("");
-  const [intent, setIntent] = useState<IntentPlan>(() => matchIntent("Show me everything"));
+  const [intent, setIntent] = useState<IntentPlan>(() => matchIntent(domain.start.text, domain.intents, domain.defaultIntent));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
   const [showDrawer, setShowDrawer] = useState(false);
   const planned = useRef<{ intent: IntentPlan; include: string[]; backtracks: number } | null>(null);
@@ -63,6 +61,14 @@ export function Console() {
     const withBehavior = backtracks > 0 ? { ...device, behavior: { ...device.behavior, backtracks } } : device;
     return Object.keys(overrides).length > 0 ? { ...withBehavior, overrides } : withBehavior;
   }, [device, overrides, backtracks]);
+
+  // Declared before the replan effect so it runs first: the morph store must
+  // hold this domain's registry before any plan is checked against it.
+  useEffect(() => {
+    // Arriving from another domain: this console's first plan is a fresh start.
+    if (useMorph.getState().domainId !== domain.id) planned.current = null;
+    enterDomain(domain.id, domain.registry);
+  }, [domain, enterDomain]);
 
   useEffect(() => {
     void loadData();
@@ -101,7 +107,7 @@ export function Console() {
       // viewer accepted it; otherwise a declined suggestion would sneak in.
       const struggleShown = shown?.inputs.needs.provenance.some((r) => r.code.startsWith("COG_STRUGGLE")) ?? false;
       const explicitContext = struggleShown ? context : { ...context, behavior: device.behavior };
-      apply(buildPlan({ intent, context: explicitContext, include }), "explicit");
+      apply(buildPlan({ intent, context: explicitContext, include, registry: domain.registry, intents: domain.intents }), "explicit");
     } else {
       // Plan for what is on screen now. After Undo that can be an earlier
       // task, and a suggestion must be about the layout the viewer is looking at.
@@ -109,12 +115,14 @@ export function Console() {
         intent: shown?.inputs.intent ?? intent,
         include: shown?.inputs.include ?? include,
         context,
+        registry: domain.registry,
+        intents: domain.intents,
       });
       const cause = backtracks !== last.backtracks ? "behavior" : "device";
       planned.current = { ...last, backtracks };
       offer(candidate, cause);
     }
-  }, [intent, include, context, device, backtracks, apply, offer]);
+  }, [intent, include, context, device, backtracks, apply, offer, domain]);
 
   // After "Show" in the drawer: go to the step that now holds the component
   // and put focus on it, because the button that was pressed is gone.
@@ -166,7 +174,7 @@ export function Console() {
   const focusMain = () => requestAnimationFrame(() => document.getElementById("morph-main")?.focus());
 
   const submit = (value: string) => {
-    const resolved = matchIntent(value);
+    const resolved = matchIntent(value, domain.intents, domain.defaultIntent);
     if (resolved.clarify) {
       setClarify(resolved.clarify);
       return;
@@ -193,7 +201,9 @@ export function Console() {
     return map;
   }, [plan]);
 
-  if (!plan || !contract) {
+  // `domainId` differs for the moment after arriving from another domain's
+  // console, before enterDomain has cleared that domain's plan.
+  if (!plan || !contract || domainId !== domain.id) {
     return (
       <main className="flex flex-1 items-center justify-center" style={{ padding: "var(--pad)" }}>
         <p style={{ color: "var(--text-secondary)" }}>Preparing the console…</p>
@@ -201,9 +211,12 @@ export function Console() {
     );
   }
 
-  const intentDef = getIntentDef(plan.inputs.intent.intentId);
+  const intentDef = findIntent(domain.intents, plan.inputs.intent.intentId);
+  const titleOf = (id: string) => domain.registry.find((s) => s.id === id)?.title ?? id;
+  const tourDevice = tourDeviceStep(device);
 
   return (
+    <DomainProvider value={domain}>
     <Shell
       plan={plan}
       activeStage={activeStage}
@@ -216,17 +229,19 @@ export function Console() {
           <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>
             <div className="min-w-0">
               <h1 className="font-semibold tracking-tight" style={{ fontSize: "calc(var(--fs) * 1.25)" }}>
-                MorphDesk
+                {domain.title}
               </h1>
               <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
                 {intentDef.description}
               </p>
             </div>
             <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
-              <Button ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
-                60-second tour
-              </Button>
-              <ContractBadge contract={contract} extra={undoCheck({ history, plan })} />
+              {domain.tour ? (
+                <Button ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
+                  60-second tour
+                </Button>
+              ) : null}
+              <ContractBadge contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
               <Button
                 onClick={() => {
                   undo();
@@ -271,7 +286,7 @@ export function Console() {
                 id="intent-input"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Investigate today's failed transactions"
+                placeholder={domain.placeholder}
                 className="w-full rounded-[var(--radius)] border"
                 style={controlStyle}
               />
@@ -321,7 +336,7 @@ export function Console() {
               </p>
               <div className="mt-2 flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
                 {clarify.map((id) => {
-                  const def = INTENTS.find((i) => i.id === id);
+                  const def = domain.intents.find((i) => i.id === id);
                   return def ? (
                     <Button key={id} onClick={() => chooseIntent(id, def.label)}>
                       {def.label}
@@ -341,12 +356,15 @@ export function Console() {
             </div>
           ) : null}
 
-          {showTour ? (
+          {showTour && domain.tour ? (
             <Tour
-              onInvestigate={() => chooseIntent("investigate_failures", "Investigate today's failed transactions")}
+              onInvestigate={() => chooseIntent(domain.tour!.investigate.id, domain.tour!.investigate.text)}
+              // Step 2 simulates a device unlike the real one, so a suggestion
+              // can appear: a phone on a desktop, a wide screen on a phone.
+              device={tourDevice}
               // Not opening the Simulate panel keeps the suggestion banner the
               // next thing after the tour for a keyboard user.
-              onPhone={() => setOverrides({ viewport: { w: 390, h: 844 }, pointer: "coarse" })}
+              onPhone={() => setOverrides(tourDevice.overrides)}
               onWhy={() => setShowWhy(true)}
               onStartOver={() => {
                 setOverrides({});
@@ -355,7 +373,7 @@ export function Console() {
                 setPinned(false);
                 resetSuggestions();
                 closeBanner();
-                chooseIntent("monitor_overview", "Show me everything");
+                chooseIntent(domain.start.id, domain.start.text);
               }}
               onClose={() => {
                 setShowTour(false);
@@ -365,7 +383,7 @@ export function Console() {
           ) : null}
 
           {showWhy ? (
-            <WhyPanel plan={plan} previous={history[0] ?? null} titleOf={(id) => getSpec(id)?.title ?? id} />
+            <WhyPanel plan={plan} previous={history[0] ?? null} titleOf={titleOf} />
           ) : null}
 
           {showSimulate ? (
@@ -404,7 +422,8 @@ export function Console() {
       }
       frameWidth={overrides.viewport?.w}
       footer={
-        plan.drawer.length > 0 ? (
+        <>
+        {plan.drawer.length > 0 ? (
           <section
             aria-labelledby="drawer-heading"
             className="rounded-[var(--radius)] border"
@@ -421,7 +440,7 @@ export function Console() {
             {showDrawer ? (
               <ul className="mt-2 flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
                 {plan.drawer.map((id) => {
-                  const title = getSpec(id)?.title ?? id;
+                  const title = titleOf(id);
                   return (
                     <li key={id} className="flex flex-wrap items-center justify-between" style={{ fontSize: "var(--fs-small)", gap: "calc(var(--gap) / 2)" }}>
                       <span className="min-w-0 flex-1">
@@ -443,9 +462,27 @@ export function Console() {
               </p>
             )}
           </section>
-        ) : null
+        ) : null}
+        {domain.crossLink ? (
+          // In a landmark, like all page content (axe "region" rule caught a bare <p>).
+          <nav aria-label="Other consoles">
+            {/* A plain link, deliberately not next/link: Next keeps a page it
+                navigates away from in the DOM (hidden, via React Activity), and
+                two consoles sharing one morph store and the same element ids
+                must never coexist. A full page load gives each domain a clean start. */}
+            <a
+              href={domain.crossLink.href}
+              className="mdk-chip inline-flex items-center justify-center rounded-[var(--radius)] border font-medium"
+              style={{ minHeight: "var(--target)", paddingInline: "calc(var(--pad) * 0.9)", borderColor: "var(--border)", fontSize: "var(--fs-small)" }}
+            >
+              {domain.crossLink.label}
+            </a>
+          </nav>
+        ) : null}
+        </>
       }
     />
+    </DomainProvider>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { flushSync } from "react-dom";
-import type { LayoutPlan } from "@/lib/schema";
+import type { ComponentSpec, LayoutPlan } from "@/lib/schema";
 import { checkContract, safePlan, type Check, type ContractResult } from "@/lib/planner/validate";
 import {
   dismiss,
@@ -27,6 +27,12 @@ export interface Proposal extends ProposalSummary {
 }
 
 export interface MorphState {
+  /**
+   * The domain whose plans this store holds, and its registry, which the
+   * Morph Contract checks every plan against. Undefined = payments-ops.
+   */
+  domainId: string | undefined;
+  registry: ComponentSpec[] | undefined;
   plan: LayoutPlan | null;
   contract: ContractResult | null;
   activeStage: number;
@@ -58,6 +64,12 @@ export interface MorphState {
   undo: (now?: number) => void;
   setStage: (index: number) => void;
   setPinned: (pinned: boolean) => void;
+  /**
+   * Switch to another domain's console. Plans, history and suggestions belong
+   * to one domain (an undo must never bring back another domain's layout), so
+   * they are cleared when the domain changes. Same domain: a no-op.
+   */
+  enterDomain: (domainId: string, registry: ComponentSpec[]) => void;
 }
 
 const shapeOf = (plan: LayoutPlan) => {
@@ -165,6 +177,8 @@ function morphTo(next: LayoutPlan, update: () => void, focusKey: string | null |
 }
 
 export const useMorph = create<MorphState>((set, get) => ({
+  domainId: undefined,
+  registry: undefined,
   plan: null,
   contract: null,
   activeStage: 0,
@@ -183,7 +197,7 @@ export const useMorph = create<MorphState>((set, get) => ({
     if (state.pinned && cause !== "explicit") return;
     const previous = state.plan;
     // A plan that breaks the contract never reaches the screen.
-    const { plan, contract, usedFallback } = safePlan(candidate, previous);
+    const { plan, contract, usedFallback } = safePlan(candidate, previous, state.registry);
     if (usedFallback) {
       // The viewer asked for something and it was refused: say so rather than
       // appearing to ignore them.
@@ -240,7 +254,7 @@ export const useMorph = create<MorphState>((set, get) => ({
     const stance = stanceOf(state.memory, candidate.inputs.intent.intentId, cause);
     if (stance === "muted") return set({ proposal: null });
     // A plan that would fail the contract is never even suggested.
-    if (!checkContract(candidate).ok) return set({ proposal: null });
+    if (!checkContract(candidate, state.registry).ok) return set({ proposal: null });
     const summary = summarize(current, candidate);
     // Announce only a new suggestion, not every resize event that repeats it.
     const isNew = state.proposal?.plan.id !== candidate.id;
@@ -299,7 +313,7 @@ export const useMorph = create<MorphState>((set, get) => ({
     morphTo(previous, () => set({
       proposal: null,
       plan: previous,
-      contract: checkContract(previous),
+      contract: checkContract(previous, get().registry),
       history: rest,
       activeStage: 0,
       lastAnnouncement: "Previous layout restored.",
@@ -310,6 +324,23 @@ export const useMorph = create<MorphState>((set, get) => ({
   setStage: (index) => set({ activeStage: index }),
   // Pinning withdraws any pending suggestion: pinned means nothing moves.
   setPinned: (pinned) => set(pinned ? { pinned, proposal: null } : { pinned }),
+
+  enterDomain: (domainId, registry) => {
+    const state = get();
+    if (state.domainId === domainId) return;
+    // The very first console to mount just records its domain: nothing to clear.
+    if (state.domainId === undefined && state.plan === null) return set({ domainId, registry });
+    set({
+      domainId,
+      registry,
+      plan: null,
+      contract: null,
+      activeStage: 0,
+      history: [],
+      proposal: null,
+      hysteresis: freshHysteresis(),
+    });
+  },
 }));
 
 /**
@@ -317,13 +348,13 @@ export const useMorph = create<MorphState>((set, get) => ({
  * exactly. It is reported only when there is something to undo, so the badge
  * never counts a rule that did not run.
  */
-export function undoCheck(state: Pick<MorphState, "history" | "plan">): Check | null {
+export function undoCheck(state: Pick<MorphState, "history" | "plan"> & { registry?: ComponentSpec[] }): Check | null {
   const previous = state.history[0];
   if (!previous || !state.plan) return null;
   return {
     id: "I10",
     title: "Undo restores exactly",
-    ok: previous.id !== state.plan.id && checkContract(previous).ok,
+    ok: previous.id !== state.plan.id && checkContract(previous, state.registry).ok,
     detail: `previous plan ${previous.id} is intact and valid`,
   };
 }
