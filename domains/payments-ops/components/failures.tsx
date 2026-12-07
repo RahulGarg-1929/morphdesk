@@ -158,8 +158,9 @@ export function FailedTxTable({ density }: ComponentProps) {
 }
 
 /**
- * Ranked failure reasons. One measure, so one hue: magnitude is carried by bar
- * length, and the sequential blue stays constant rather than coding rank.
+ * Ranked failure reasons. Magnitude is carried by bar length; only the top
+ * group is in the failure red, the rest are muted, so the answer to "what is
+ * the root cause" is the one coloured bar. Numbers are printed beside every bar.
  */
 export function FailureReasons({ density, preferTables }: ComponentProps) {
   const failed = useFailed();
@@ -188,7 +189,7 @@ export function FailureReasons({ density, preferTables }: ComponentProps) {
         />
       ) : (
         <ul className="flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
-          {reasons.map((r) => (
+          {reasons.map((r, i) => (
             <li key={r.code} className="flex min-w-0 flex-col" style={{ gap: "4px" }}>
               {/* Paragraphs, not sibling spans: as spans NVDA would read "Gateway timeout54". */}
               <div className="flex items-baseline justify-between" style={{ fontSize: "var(--fs-small)", gap: "8px" }}>
@@ -204,7 +205,7 @@ export function FailureReasons({ density, preferTables }: ComponentProps) {
               >
                 <span
                   className="block h-2 rounded"
-                  style={{ width: `${(r.count / max) * 100}%`, background: "var(--seq-500)" }}
+                  style={{ width: `${(r.count / max) * 100}%`, background: i === 0 ? "var(--series-2)" : "var(--bar-muted)" }}
                 />
               </span>
             </li>
