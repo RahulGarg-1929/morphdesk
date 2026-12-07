@@ -1,4 +1,4 @@
-import type { Alert, FailureCode, Settlement, Transaction } from "../data/types";
+import type { Alert, Dispute, FailureCode, Settlement, Transaction } from "../data/types";
 
 export interface Kpis {
   total: number;
@@ -151,6 +151,13 @@ export function dominantFailurePattern(
     since: first.ts,
     latestId: last.id,
   };
+}
+
+/** Open disputes, soonest due first (ties by id, so the order is stable). */
+export function openDisputesByDue(disputes: Dispute[]): Dispute[] {
+  return disputes
+    .filter((d) => d.status === "open")
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
 }
 
 export function settlementMismatches(settlements: Settlement[]): Settlement[] {

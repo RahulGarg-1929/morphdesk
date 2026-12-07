@@ -114,8 +114,12 @@ export const REGISTRY: ComponentSpec[] = [
     region: "primary",
     provides: ["resolution"],
     requires: ["selected-tx"],
-    relevance: { investigate_failures: 0.9, handle_dispute: 0.6 },
-    requiredFor: ["investigate_failures", "handle_dispute"],
+    // Retry / contact issuer / mark resolved act on a failed payment, not on a
+    // dispute, so they are not part of the dispute task (a dispute is answered
+    // with evidence). Until Dec 8 they were, which pulled the failures table
+    // into the dispute's Evidence step and ended it on "No transaction selected".
+    relevance: { investigate_failures: 0.9 },
+    requiredFor: ["investigate_failures"],
     cost: 2,
     interactiveCount: 3,
     densities: ["compact", "comfortable", "spacious"],
