@@ -83,7 +83,11 @@ try {
     // What a screen reader receives: live region timing, separated text, names (NVDA findings).
     const sr = await run("screen-reader regressions", `node tests/a11y/screen-reader.mjs ${server.url}`);
     console.log(sr.output.split("\n").filter((l) => /^(PASS|FAIL|\s{6})/.test(l) && !/^PASS  screen-reader regressions/.test(l)).join("\n"));
-    ok = report({ ...sr, output: "" }) && keysOk && axeOk;
+    const srOk = report({ ...sr, output: "" });
+    // Glass is translucent, where axe reports contrast as "incomplete": measure the real pixels instead.
+    const glass = await run("glass contrast", `node tests/a11y/glass-contrast.mjs ${server.url}`);
+    console.log(glass.output.split("\n").filter((l) => /^(PASS|FAIL|\s{6})/.test(l) && !/^PASS  glass contrast$/.test(l)).join("\n"));
+    ok = report({ ...glass, output: "" }) && srOk && keysOk && axeOk;
   }
 } finally {
   server.stop();

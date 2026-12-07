@@ -312,7 +312,8 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     }
     const def = domain.intents.find((i) => i.id === preview.intentId);
     if (!def) return null;
-    if (def.id === plan.inputs.intent.intentId) return { lead: "Understood:", body: `${def.label}. Already on screen.` };
+    // Already the task on screen: nothing to preview (pressing Enter says so).
+    if (def.id === plan.inputs.intent.intentId) return null;
     const steps = def.flow.map((f) => f.title).join(" → ");
     return {
       lead: "Understood:",
@@ -409,7 +410,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
           >
             {firstVisit ? (
               <p className="rounded-[var(--radius)]" style={{ fontSize: "var(--fs-small)", background: "var(--accent-tint)", color: "var(--accent-ink)", padding: "calc(var(--pad) / 2) calc(var(--pad) * 0.75)" }}>
-                <strong>New here?</strong> This console rebuilds its layout around the task you type. Try the challenge&apos;s own example below, or say it your way.
+                <strong>New here?</strong> Type a task and the layout rebuilds around it.<span className="mdk-hide-narrow"> Try the challenge&apos;s own example below, or say it your way.</span>
               </p>
             ) : null}
             <label htmlFor="intent-input" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>

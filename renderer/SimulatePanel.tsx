@@ -8,7 +8,7 @@ import { BACK_TRIGGER, BACK_WINDOW_MS, recentBacks, type BackTracker } from "@/l
 import { stanceOf, tallyOf, type PrefMemory, type SuggestionCause } from "@/lib/prefs/memory";
 import type { IntentId } from "@/lib/schema";
 import { Button, controlStyle } from "@/ui/primitives";
-import { readLook, readTheme, writeLook, writeTheme, type LookChoice, type ThemeChoice } from "@/ui/theme";
+import { readLook, readTheme, withCrossFade, writeLook, writeTheme, type LookChoice, type ThemeChoice } from "@/ui/theme";
 
 export type Overrides = NonNullable<ContextSnapshot["overrides"]>;
 
@@ -170,7 +170,7 @@ export function SimulatePanel({
             value={theme}
             onChange={(e) => {
               const next = e.target.value as ThemeChoice;
-              writeTheme(next);
+              withCrossFade(() => writeTheme(next));
               setTheme(next);
             }}
             style={controlStyle}
@@ -188,14 +188,14 @@ export function SimulatePanel({
             value={look}
             onChange={(e) => {
               const next = e.target.value as LookChoice;
-              writeLook(next);
+              withCrossFade(() => writeLook(next));
               setLook(next);
             }}
             style={controlStyle}
             className="w-full rounded-[var(--radius)] border"
           >
-            <option value="ledger">Ledger (default)</option>
-            <option value="glass">Glass (preview)</option>
+            <option value="glass">Glass</option>
+            <option value="ledger">Ledger (paper and graphite)</option>
           </select>
         </Field>
       </div>
