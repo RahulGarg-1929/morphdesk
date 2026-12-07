@@ -129,7 +129,13 @@ Real defects these tools found and that are fixed, each described in [AGENTS.md]
 
 Tested automatically, every run, in Chromium: axe-core (WCAG 2.0–2.2 A/AA + best practice), 320 px reflow, keyboard-only traversal of every archetype at desktop, phone, 200% and 300% zoom widths and forced colours, target sizes (24/32/48 px per density), reduced motion (no animation runs).
 
-Not tested with a screen reader. The automated checks above do not substitute for that. Not tested on real devices other than desktop Chromium; phone layouts are tested by emulation.
+Tested with a screen reader once, by the owner: NVDA with Brave on Windows, on the live site, 5 Dec 2026. Confirmed working: skip link, landmarks, heading order, table headers, and the chart's text alternative. It found four defects, all fixed the same day with regression checks (above):
+1. The "layout changed" announcement was never spoken. The live region now lives once in the root layout and is updated after the morph and the focus move.
+2. Neighbouring text ran together, so headline numbers were read wrong ("Transactions5001 pending", "BIN 52489125 min ago"). Fixed in the KPI tiles and alerts, plus five more places the new check found.
+3. Row buttons were read as "Investigatetx_02158".
+4. The gateway filter's label was read twice.
+
+On re-test the announcement was spoken, but a re-asked task was announced as "0 panels added, 0 moved to the drawer" and read three times. The first is fixed and checked automatically; the triple read was not reproduced, and the timing change made for it has not been re-tested with NVDA. Not tested with VoiceOver, JAWS or TalkBack. Not tested on real devices other than desktop; phone layouts are tested by emulation.
 
 ## Run it
 
@@ -165,4 +171,4 @@ No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comp
 - Browser zoom detection is best-effort; the Simulate panel exists partly because of this.
 - The benchmark is a scripted proxy, and on clicks and taps the conventional dashboard does better.
 - One domain only (payments operations). Synthetic data; the "most recent 500 transactions" window is labelled as such.
-- No screen-reader testing yet (see above).
+- One screen-reader pass (NVDA + Brave) by the owner, not by screen-reader users; the last fix is checked automatically only (see above).
