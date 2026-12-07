@@ -1,5 +1,5 @@
 {
-  "id": "b114d708",
+  "id": "2eaca99f",
   "intent": "reconcile_settlement",
   "archetype": "split-detail",
   "nav": "top-tabs",
@@ -26,7 +26,6 @@
   ],
   "globals": [
     "global-search",
-    "quick-export",
     "action-log"
   ],
   "drawer": [
@@ -64,7 +63,6 @@
     "FLOW settlement-recon",
     "FLOW quick-export",
     "GLOBAL global-search",
-    "GLOBAL quick-export",
     "GLOBAL action-log",
     "DRAWER_RELEVANCE kpi-strip",
     "DRAWER_RELEVANCE alerts-feed",

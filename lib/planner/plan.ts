@@ -158,7 +158,10 @@ export function buildPlan(input: PlanInput): LayoutPlan {
   }
 
   // --- 4. Globals. At the lowest budget only search survives as persistent chrome.
-  const globalSpecs = registry.filter((s) => s.region === "global");
+  // A global that the task itself puts in a step (Export, when reconciling) is
+  // shown there and not a second time in the global row (I7). Found on Dec 8:
+  // the reconcile task drew Export twice, and I7 did not yet look at globals.
+  const globalSpecs = registry.filter((s) => s.region === "global" && !used.has(s.id));
   const keptGlobals =
     needs.cognitive >= 2 ? globalSpecs.filter((s) => s.id === "global-search" || include.includes(s.id)) : globalSpecs;
   for (const s of keptGlobals) if (needs.cognitive >= 2 && include.includes(s.id)) say("ASKED", s.id, `${s.title} is here because you asked for it from the drawer.`);
