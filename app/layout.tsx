@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/inter";
 import "./globals.css";
+import { THEME_SCRIPT } from "@/ui/theme";
 import { LiveRegion } from "@/renderer/LiveRegion";
 
 export const metadata: Metadata = {
@@ -11,7 +13,11 @@ export const metadata: Metadata = {
 // Explicit prop type: Next's generated LayoutProps only exists after a build, so a clean CI checkout would fail typecheck.
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
+    // suppressHydrationWarning: THEME_SCRIPT may set data-theme before React hydrates.
+    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         {/* Mounted once for the whole app, outside anything a morph replaces. */}
         <LiveRegion />

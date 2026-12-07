@@ -8,15 +8,18 @@
 :root {
   color-scheme: light;
 
+  /* Neutrals carry a slight blue tint so surfaces read as one family. */
   --surface-1: #ffffff; /* panels, chart surface */
-  --surface-2: #f9f9f9; /* page plane */
-  --surface-3: #f1f1f1; /* subtle fills, table header */
-  --text-primary: #191919;
-  --text-secondary: #666666;
-  --border: rgba(11, 11, 11, 0.12);
-  --grid: #e7e7e7;
-  --axis: #c2c2c2;
-  --focus: #1757ac;
+  --surface-2: #f4f6fa; /* page plane; also inset tiles */
+  --surface-3: #eceff5; /* subtle fills, table header, hover */
+  --text-primary: #141821;
+  --text-secondary: #565e70;
+  --border: rgba(20, 30, 60, 0.13);
+  --grid: #e4e7ee;
+  --axis: #b9bfcc;
+  --focus: #4338ca;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 2px 8px rgba(16, 24, 40, 0.05);
+  --shadow-raised: 0 4px 6px -2px rgba(16, 24, 40, 0.06), 0 12px 24px -4px rgba(16, 24, 40, 0.12);
 
   /* Chart series: validated for CVD and contrast in both modes. */
   --series-1: #257de0; /* successful */
@@ -24,20 +27,28 @@
   --seq-500: #2370cd;
   --seq-250: #84b9f3;
 
-  /* Solid accent for filled controls. Separate from the chart ramp because it
-     carries text: white on #1757ac is 7.0:1. */
-  --accent-solid: #1757ac;
+  /* The one brand accent (indigo), used for the current task, the current step
+     and primary actions. Solid fills carry text: white on #4338ca is 7.8:1. */
+  --accent-solid: #4338ca;
   --accent-on: #ffffff;
+  --accent-tint: #ecebfa; /* 10% accent over white */
+  --accent-ink: #3730a3; /* text on the tint: 8.3:1 */
+  --brand-gradient: linear-gradient(90deg, #4338ca, #0891b2 55%, #059669);
 
-  /* Status: always paired with an icon and a text label, never colour alone. */
+  /* Status: always paired with an icon and a text label, never colour alone.
+     Tints are precomputed (not color-mix) so axe can measure their contrast. */
   --status-good: #0aac23;
   --status-warning: #fbb315;
   --status-serious: #f18a59;
   --status-critical: #dc3c3d;
   --status-good-ink: #006c10;
+  --status-warning-ink: #7a4f00;
   --status-critical-ink: #b22526;
+  --status-good-tint: #e6f7e9;
+  --status-warning-tint: #fff5e0;
+  --status-critical-tint: #fcebeb;
 
-  --font-system: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-system: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Overwritten by data-density below; these are the "comfortable" defaults. */
@@ -49,50 +60,70 @@
   --radius: 10px;
 }
 
+/* Dark tokens, used when the OS asks for dark (unless the viewer chose light)
+   or when the viewer chose dark. Kept in one block via a shared selector list. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --surface-1: #191919;
-    --surface-2: #0b0b0b;
-    --surface-3: #232323;
-    --text-primary: #efefef;
-    --text-secondary: #9c9c9c;
-    --border: rgba(255, 255, 255, 0.14);
-    --grid: #303030;
-    --axis: #474747;
-    --focus: #84b9f3;
+    --surface-1: #141821;
+    --surface-2: #0b0e14;
+    --surface-3: #1d222d;
+    --text-primary: #e8ebf2;
+    --text-secondary: #a3abbb;
+    --border: rgba(170, 185, 215, 0.16);
+    --grid: #262c38;
+    --axis: #4a5262;
+    --focus: #a5b4fc;
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px -8px rgba(0, 0, 0, 0.6);
     --series-1: #338ced;
     --series-2: #eb6263;
     --seq-500: #338ced;
     --seq-250: #1b64be;
-    /* Inverted on dark: dark ink on light blue is 9.6:1, and the shape clears
-       3:1 against the dark surface. White on mid-blue would only reach 3.4:1. */
-    --accent-solid: #84b9f3;
-    --accent-on: #0b0b0b;
+    /* Inverted on dark: dark ink on light indigo is 9.7:1, and the shape clears
+       3:1 against the dark surface. */
+    --accent-solid: #a5b4fc;
+    --accent-on: #0b0e14;
+    --accent-tint: #282e40;
+    --accent-ink: #c7d2fe;
+    --brand-gradient: linear-gradient(90deg, #818cf8, #22d3ee 55%, #34d399);
     --status-good-ink: #53c556;
-    --status-critical-ink: #eb6263;
+    --status-warning-ink: #fbc54a;
+    --status-critical-ink: #f07a7b;
+    --status-good-tint: #1d3028;
+    --status-warning-tint: #342e1f;
+    --status-critical-tint: #32222a;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-1: #191919;
-  --surface-2: #0b0b0b;
-  --surface-3: #232323;
-  --text-primary: #efefef;
-  --text-secondary: #9c9c9c;
-  --border: rgba(255, 255, 255, 0.14);
-  --grid: #303030;
-  --axis: #474747;
-  --focus: #84b9f3;
+  --surface-1: #141821;
+  --surface-2: #0b0e14;
+  --surface-3: #1d222d;
+  --text-primary: #e8ebf2;
+  --text-secondary: #a3abbb;
+  --border: rgba(170, 185, 215, 0.16);
+  --grid: #262c38;
+  --axis: #4a5262;
+  --focus: #a5b4fc;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px -8px rgba(0, 0, 0, 0.6);
   --series-1: #338ced;
   --series-2: #eb6263;
   --seq-500: #338ced;
   --seq-250: #1b64be;
-  --accent-solid: #84b9f3;
-  --accent-on: #0b0b0b;
+  --accent-solid: #a5b4fc;
+  --accent-on: #0b0e14;
+  --accent-tint: #282e40;
+  --accent-ink: #c7d2fe;
+  --brand-gradient: linear-gradient(90deg, #818cf8, #22d3ee 55%, #34d399);
   --status-good-ink: #53c556;
-  --status-critical-ink: #eb6263;
+  --status-warning-ink: #fbc54a;
+  --status-critical-ink: #f07a7b;
+  --status-good-tint: #1d3028;
+  --status-warning-tint: #342e1f;
+  --status-critical-tint: #32222a;
 }
 
 /*
@@ -138,6 +169,17 @@
   --grid: #6b6b6b;
   --axis: #a3a3a3;
 }
+/* The same when dark comes from the OS rather than a chosen theme. Without
+   this, raised contrast on a dark OS set near-black secondary text on the
+   dark surface. */
+@media (prefers-color-scheme: dark) {
+  [data-contrast="high"]:is(:root:not([data-theme="light"]) *) {
+    --text-secondary: #e2e2e2;
+    --border: rgba(255, 255, 255, 0.6);
+    --grid: #6b6b6b;
+    --axis: #a3a3a3;
+  }
+}
 
 @theme inline {
   --color-surface-1: var(--surface-1);
@@ -155,6 +197,162 @@ body {
   color: var(--text-primary);
   font-family: var(--font-system);
   font-size: var(--fs);
+  /* Inter: open digits and a distinguishable l/I, which matter in ids and amounts. */
+  font-feature-settings: "cv05", "cv08", "ss03";
+}
+
+/* ---- Surfaces and controls ---------------------------------------------- */
+
+.mdk-panel {
+  box-shadow: var(--shadow-card);
+}
+.mdk-raised {
+  box-shadow: var(--shadow-raised);
+}
+.mdk-inset {
+  background: var(--surface-2);
+}
+
+/* Thin brand line across the top of the console. Decorative only. */
+.mdk-brandbar {
+  height: 3px;
+  background: var(--brand-gradient);
+  background-size: 200% 100%;
+}
+/* Restarted on every new plan (keyed by plan id): the line sweeps once, so a
+   morph is visible even at the edge of the eye. */
+.mdk-brandbar[data-sweep] {
+  animation: mdk-sweep 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes mdk-sweep {
+  from {
+    background-position: 100% 0;
+    opacity: 0.4;
+  }
+  to {
+    background-position: 0 0;
+    opacity: 1;
+  }
+}
+
+.mdk-btn {
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease;
+}
+.mdk-btn:where(.mdk-btn-secondary, .mdk-btn-ghost, .mdk-btn-quiet, .mdk-btn-danger):hover:not(:disabled) {
+  background: var(--surface-3);
+}
+.mdk-btn-primary {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.mdk-btn-primary:hover:not(:disabled) {
+  box-shadow: 0 0 0 4px var(--accent-tint), 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+.mdk-btn-good:hover:not(:disabled),
+.mdk-btn-bad:hover:not(:disabled) {
+  border-color: currentColor !important;
+}
+/* A pressed toggle (Pin layout, Why not?) reads as on. */
+.mdk-btn-secondary[aria-pressed="true"],
+.mdk-btn-ghost[aria-pressed="true"],
+.mdk-btn-ghost[aria-expanded="true"] {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+
+/* Two controls that belong together (Undo, Pin) share one outline. */
+.mdk-segmented {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  padding: 2px;
+  gap: 2px;
+}
+
+/* The intent bar: the one control the whole product starts from. */
+.mdk-command {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: var(--shadow-card);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.mdk-command:focus-within {
+  border-color: var(--accent-solid);
+}
+.mdk-command input {
+  background: transparent;
+}
+/* The input keeps the standard focus ring (the keyboard test and forced-colors
+   mode both rely on it); it just sits inside the bar's padding. */
+
+/* Table polish: quiet header band, row hover, open row marked by an accent bar. */
+.mdk-table thead th {
+  background: var(--surface-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.72em;
+}
+.mdk-table tbody tr {
+  transition: background-color 120ms ease;
+}
+.mdk-table tbody tr:hover {
+  background: var(--surface-2);
+}
+.mdk-table tbody tr[data-selected] {
+  background: var(--accent-tint);
+  box-shadow: inset 3px 0 0 var(--accent-solid);
+}
+
+/* Logo mark: three tiles that rearrange on every new plan, the product's idea
+   in 22 pixels. Decorative; restarts because the element is keyed by plan id. */
+.mdk-logo rect {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mdk-logo[data-animate] rect:nth-child(1) {
+  animation: mdk-tile-a 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mdk-logo[data-animate] rect:nth-child(2) {
+  animation: mdk-tile-b 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mdk-logo[data-animate] rect:nth-child(3) {
+  animation: mdk-tile-c 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes mdk-tile-a {
+  40% {
+    transform: translate(6px, 6px) scale(0.6);
+  }
+}
+@keyframes mdk-tile-b {
+  40% {
+    transform: translate(-6px, 0) scale(1.2);
+  }
+}
+@keyframes mdk-tile-c {
+  40% {
+    transform: translate(0, -6px) rotate(90deg);
+  }
+}
+
+/* Stepper progress track. */
+.mdk-progress {
+  display: flex;
+  gap: 4px;
+}
+.mdk-progress > span {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  transition: background-color 250ms ease;
+}
+.mdk-progress > span[data-done] {
+  background: var(--accent-solid);
 }
 
 /* Visible, consistent focus ring. Never removed. */
@@ -229,8 +427,28 @@ body {
 /* Morph animation (View Transitions). Short, so a layout change reads as
    movement rather than delay. Skipped entirely under reduced motion. */
 ::view-transition-group(*) {
-  animation-duration: 220ms;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* A panel that arrives rises into place; one that leaves shrinks away. Panels
+   that stay simply glide from their old place to the new one (the group). */
+::view-transition-new(*):only-child {
+  animation: mdk-vt-enter 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(*):only-child {
+  animation: mdk-vt-exit 180ms ease-in both;
+}
+@keyframes mdk-vt-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+@keyframes mdk-vt-exit {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
