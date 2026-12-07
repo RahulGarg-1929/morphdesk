@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { Button, cx } from "@/ui/primitives";
-import { useTitleOf } from "../DomainContext";
+import { useStepNotes, useTitleOf } from "../DomainContext";
 import { prefersReducedMotion, pulse } from "@/ui/motion";
 
 /** Glide to a panel heading, put focus there and pulse the panel once. */
@@ -57,12 +57,15 @@ export function Sidebar({ plan }: NavProps) {
  * already says the position, so nothing is read twice.
  */
 export function TopTabs({ plan, activeStage, onStage }: NavProps) {
+  const notes = useStepNotes();
   return (
     <nav aria-label="Task steps">
       <ul role="tablist" className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
         {plan.stages.map((stage, i) => {
           const current = i === activeStage;
           const done = i < activeStage;
+          // A finding is shown on the other steps, not the one on screen, whose panel already says it.
+          const note = current ? undefined : notes[stage.id];
           return (
             <li key={stage.id} role="presentation" className="flex items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
               {i > 0 ? (
@@ -105,6 +108,16 @@ export function TopTabs({ plan, activeStage, onStage }: NavProps) {
                 </span>
                 <span className="mdk-visually-hidden">Step {i + 1}: </span>
                 {stage.title}
+                {note ? (
+                  <span
+                    className="font-normal"
+                    style={{ color: "var(--text-secondary)", borderInlineStart: "1px solid var(--border)", paddingInlineStart: 8 }}
+                  >
+                    {/* A real separator, so a screen reader hears "Root cause, Gateway timeout 72%". */}
+                    <span className="mdk-visually-hidden">, </span>
+                    {note}
+                  </span>
+                ) : null}
               </button>
             </li>
           );

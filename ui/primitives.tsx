@@ -360,15 +360,29 @@ export const controlStyle = {
   color: "var(--text-primary)",
 };
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+export function EmptyState({
+  title,
+  hint,
+  action,
+}: {
+  title: string;
+  hint?: string;
+  /** A way out of the empty state, so a step is never a dead end. */
+  action?: { label: string; onClick: () => void };
+}) {
   return (
     <div
       className="flex flex-col items-start justify-center rounded-[var(--radius)] border border-dashed"
-      style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 3)", borderColor: "var(--border)" }}
+      style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 2)", borderColor: "var(--border)" }}
     >
       <p className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
         {title}
       </p>
+      {action ? (
+        <Button variant="primary" onClick={action.onClick}>
+          {action.label}
+        </Button>
+      ) : null}
       {hint ? (
         <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{hint}</p>
       ) : null}

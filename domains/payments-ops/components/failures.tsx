@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, DataTable, EmptyState, Field, Panel, StatusBadge, controlStyle } from "@/ui/primitives";
 import { ROWS_PER_DENSITY } from "@/ui/density";
 import { usePayments } from "../store";
-import { failureBreakdown, relatedFailures } from "../lib/analysis";
+import { dominantFailurePattern, failureBreakdown, relatedFailures, type FailurePattern } from "../lib/analysis";
 import { clockUTC, failureLabel, money, percent, sinceLabel } from "../lib/format";
 import { GATEWAYS } from "../data/types";
 import type { ComponentProps } from "./overview";
@@ -12,6 +12,84 @@ import type { ComponentProps } from "./overview";
 function useFailed() {
   const data = usePayments((s) => s.data);
   return useMemo(() => (data?.transactions ?? []).filter((t) => t.status === "failed"), [data]);
+}
+
+/** The biggest cluster of failures in the loaded window, if there is a real one. */
+export function useFailurePattern(): FailurePattern | null {
+  const data = usePayments((s) => s.data);
+  return useMemo(() => (data ? dominantFailurePattern(data.transactions) : null), [data]);
+}
+
+export function patternName(p: FailurePattern): string {
+  return `${p.gateway} ${failureLabel(p.code).toLowerCase()}s on BIN ${p.issuerBin}`;
+}
+
+/**
+ * The way out of an empty step: open the newest failure of the main pattern.
+ * The button that was pressed disappears when the panel fills, so focus moves
+ * to the panel's heading instead of falling to the page body.
+ */
+function useStartCase(headingId: string): { label: string; onClick: () => void } | undefined {
+  const pattern = useFailurePattern();
+  const selectTx = usePayments((s) => s.selectTx);
+  if (!pattern) return undefined;
+  return {
+    label: `Open the latest ${pattern.gateway} ${failureLabel(pattern.code).toLowerCase()}`,
+    onClick: () => {
+      void selectTx(pattern.latestId);
+      requestAnimationFrame(() => {
+        const h = document.getElementById(headingId);
+        if (!h) return;
+        if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+        h.focus();
+      });
+    },
+  };
+}
+
+const PICK_HINT = "Or choose Investigate on any row in Failed transactions.";
+
+/**
+ * Step 1's headline: what the failures have in common, said before the table.
+ * Computed from the loaded rows; shown only when one group is a real pattern.
+ */
+function PatternCallout({ pattern }: { pattern: FailurePattern }) {
+  const selectTx = usePayments((s) => s.selectTx);
+  const selectedTxId = usePayments((s) => s.selectedTxId);
+  const following = selectedTxId === pattern.latestId;
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between rounded-[var(--radius)] border"
+      style={{
+        gap: "var(--gap)",
+        padding: "calc(var(--pad) * 0.9) var(--pad)",
+        background: "var(--status-critical-tint)",
+        borderColor: "color-mix(in srgb, var(--status-critical) 35%, transparent)",
+        borderInlineStartWidth: 4,
+        borderInlineStartColor: "var(--status-critical)",
+      }}
+    >
+      <div className="min-w-0 flex-1" style={{ minWidth: "16rem" }}>
+        <p
+          className="font-semibold uppercase"
+          style={{ fontSize: "calc(var(--fs-small) * 0.9)", letterSpacing: "0.05em", color: "var(--status-critical-ink)" }}
+        >
+          Pattern in the loaded failures
+        </p>
+        <p className="font-semibold" style={{ fontFamily: "var(--font-display)", fontSize: "calc(var(--fs) * 1.2)", lineHeight: 1.3, marginTop: 2 }}>
+          {pattern.count} of {pattern.total} failures are {patternName(pattern)}, all since {clockUTC(pattern.since)}.
+        </p>
+        <p aria-live="polite" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)", marginTop: 2 }}>
+          {following
+            ? `Following ${pattern.latestId}, the latest of them. Root cause, Related events and Resolution now show it.`
+            : `${percent(pattern.share, 0)} of all failures in the window.`}
+        </p>
+      </div>
+      <Button variant={following ? "secondary" : "primary"} onClick={() => void selectTx(pattern.latestId)}>
+        Investigate this pattern
+      </Button>
+    </div>
+  );
 }
 
 export function FailedTxTable({ density }: ComponentProps) {
@@ -27,6 +105,7 @@ export function FailedTxTable({ density }: ComponentProps) {
   );
   const limit = ROWS_PER_DENSITY[density];
   const rows = showAll ? filtered.slice(0, 50) : filtered.slice(0, limit);
+  const pattern = useFailurePattern();
 
   return (
     <Panel
@@ -52,6 +131,7 @@ export function FailedTxTable({ density }: ComponentProps) {
         </Field>
       }
     >
+      {pattern ? <PatternCallout pattern={pattern} /> : null}
       <DataTable
         caption="Failed transactions, newest first"
         rows={rows}
@@ -144,11 +224,12 @@ export function TxDetail() {
   const data = usePayments((s) => s.data);
   const selectedTxId = usePayments((s) => s.selectedTxId);
   const tx = data?.transactions.find((t) => t.id === selectedTxId);
+  const start = useStartCase("tx-detail-title");
 
   if (!tx) {
     return (
       <Panel title="Transaction" morphKey="tx-detail">
-        <EmptyState title="No transaction selected" hint="Choose Investigate on a row to load its detail." />
+        <EmptyState title="No transaction selected" hint={start ? PICK_HINT : "Choose Investigate on a row to load its detail."} action={start} />
       </Panel>
     );
   }
@@ -187,11 +268,12 @@ export function TxDetail() {
 export function EventTimeline() {
   const selectedTxId = usePayments((s) => s.selectedTxId);
   const events = usePayments((s) => (selectedTxId ? s.eventsByTx[selectedTxId] : undefined));
+  const start = useStartCase("event-timeline-title");
 
   if (!selectedTxId) {
     return (
       <Panel title="Timeline" morphKey="event-timeline">
-        <EmptyState title="No transaction selected" />
+        <EmptyState title="No transaction selected" hint={start ? PICK_HINT : undefined} action={start} />
       </Panel>
     );
   }
@@ -235,11 +317,12 @@ export function RelatedEvents({ density }: ComponentProps) {
     () => (data && tx ? relatedFailures(data.transactions, tx) : []),
     [data, tx],
   );
+  const start = useStartCase("related-events-title");
 
   if (!tx) {
     return (
       <Panel title="Related failures" morphKey="related-events">
-        <EmptyState title="No transaction selected" />
+        <EmptyState title="No transaction selected" hint={start ? PICK_HINT : undefined} action={start} />
       </Panel>
     );
   }
@@ -278,6 +361,7 @@ export function ResolutionActions() {
   const [done, setDone] = useState<string | null>(null);
   const focusNext = useRef<"confirm" | "trigger" | null>(null);
   const row = useRef<HTMLDivElement>(null);
+  const start = useStartCase("resolution-actions-title");
 
   // "Mark resolved…" is replaced by the confirm step and comes back after it.
   // Without this, focus fell to the page body and a keyboard user was sent
@@ -293,7 +377,7 @@ export function ResolutionActions() {
   if (!selectedTxId) {
     return (
       <Panel title="Resolution" morphKey="resolution-actions">
-        <EmptyState title="No transaction selected" hint="Pick a failure to act on it." />
+        <EmptyState title="No transaction selected" hint={start ? PICK_HINT : "Pick a failure to act on it."} action={start} />
       </Panel>
     );
   }
