@@ -27,7 +27,7 @@ export function Tour({
       id="tour-panel"
       role="group"
       aria-labelledby="tour-heading"
-      className="rounded-[var(--radius)] border"
+      className="mdk-panel rounded-[calc(var(--radius)+4px)] border"
       style={{ borderColor: "var(--border)", background: "var(--surface-1)", padding: "calc(var(--pad) / 1.2)" }}
     >
       <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>

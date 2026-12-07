@@ -35,7 +35,7 @@ export function Panel({
   return (
     <div
       role="group"
-      className="mdk-panel flex min-w-0 flex-col rounded-[var(--radius)] border bg-[var(--surface-1)]"
+      className="mdk-panel flex min-w-0 flex-col rounded-[calc(var(--radius)+4px)] border bg-[var(--surface-1)]"
       style={{ borderColor: "var(--border)", gap: "var(--gap)", padding: "var(--pad)" }}
       data-morph-key={morphKey}
       aria-labelledby={morphKey ? `${morphKey}-title` : undefined}
@@ -75,7 +75,8 @@ export function Button({
 }: {
   children: ReactNode;
   onClick?: () => void;
-  variant?: "primary" | "secondary" | "quiet" | "danger";
+  /** ghost: borderless toolbar action. good / bad: a status pill that is also a button. */
+  variant?: "primary" | "secondary" | "quiet" | "danger" | "ghost" | "good" | "bad";
   type?: "button" | "submit";
   disabled?: boolean;
   ariaLabel?: string;
@@ -91,7 +92,20 @@ export function Button({
     secondary: "bg-[var(--surface-1)] text-[var(--text-primary)]",
     quiet: "bg-transparent text-[var(--text-primary)]",
     danger: "bg-[var(--surface-1)] text-[var(--status-critical-ink)]",
+    ghost: "bg-transparent text-[var(--text-primary)]",
+    good: "bg-[var(--status-good-tint)] text-[var(--status-good-ink)] rounded-full",
+    bad: "bg-[var(--status-critical-tint)] text-[var(--status-critical-ink)] rounded-full",
   };
+  // Borderless variants keep a transparent border so the box does not shift
+  // and forced-colors mode can still draw one (see globals.css).
+  const borderColor =
+    variant === "primary" || variant === "ghost"
+      ? "transparent"
+      : variant === "good"
+        ? "color-mix(in srgb, var(--status-good) 45%, transparent)"
+        : variant === "bad"
+          ? "color-mix(in srgb, var(--status-critical) 45%, transparent)"
+          : "var(--border)";
   return (
     <button
       type={type}
@@ -103,7 +117,8 @@ export function Button({
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
       className={cx(
-        "mdk-chip inline-flex items-center justify-center rounded-[var(--radius)] border font-medium",
+        "mdk-chip mdk-btn inline-flex items-center justify-center rounded-[var(--radius)] border font-medium",
+        `mdk-btn-${variant}`,
         "disabled:opacity-50",
         styles[variant],
         fullWidth && "w-full",
@@ -113,7 +128,7 @@ export function Button({
         minWidth: "var(--target)",
         paddingInline: "calc(var(--pad) * 0.9)",
         fontSize: "var(--fs-small)",
-        borderColor: variant === "primary" ? "transparent" : "var(--border)",
+        borderColor,
       }}
     >
       {children}
@@ -122,11 +137,11 @@ export function Button({
 }
 
 const STATUS_META = {
-  good: { color: "var(--status-good)", ink: "var(--status-good-ink)", icon: "✓" },
-  warning: { color: "var(--status-warning)", ink: "var(--text-primary)", icon: "!" },
-  serious: { color: "var(--status-serious)", ink: "var(--text-primary)", icon: "!" },
-  critical: { color: "var(--status-critical)", ink: "var(--status-critical-ink)", icon: "✕" },
-  neutral: { color: "var(--axis)", ink: "var(--text-secondary)", icon: "•" },
+  good: { color: "var(--status-good)", ink: "var(--status-good-ink)", tint: "var(--status-good-tint)", icon: "✓" },
+  warning: { color: "var(--status-warning)", ink: "var(--status-warning-ink)", tint: "var(--status-warning-tint)", icon: "!" },
+  serious: { color: "var(--status-serious)", ink: "var(--text-primary)", tint: "var(--status-warning-tint)", icon: "!" },
+  critical: { color: "var(--status-critical)", ink: "var(--status-critical-ink)", tint: "var(--status-critical-tint)", icon: "✕" },
+  neutral: { color: "var(--axis)", ink: "var(--text-secondary)", tint: "var(--surface-3)", icon: "•" },
 } as const;
 
 export type StatusTone = keyof typeof STATUS_META;
@@ -137,9 +152,9 @@ export function StatusBadge({ tone, label }: { tone: StatusTone; label: string }
   return (
     <span
       className="mdk-chip inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-medium"
-      style={{ fontSize: "var(--fs-small)", borderColor: "var(--border)", color: meta.ink }}
+      style={{ fontSize: "var(--fs-small)", borderColor: "transparent", color: meta.ink, background: meta.tint }}
     >
-      <span aria-hidden="true" style={{ color: meta.color }}>
+      <span aria-hidden="true" style={{ color: tone === "warning" || tone === "critical" || tone === "good" ? meta.ink : meta.color }}>
         {meta.icon}
       </span>
       {label}
@@ -162,11 +177,15 @@ export function StatTile({
     // Label, value and note are separate paragraphs, not sibling spans: NVDA
     // read sibling spans as one run ("Transactions5001 pending").
     <div
-      className="mdk-cell flex min-w-0 flex-col items-start rounded-[var(--radius)] border"
+      className="mdk-cell mdk-inset relative flex min-w-0 flex-col items-start overflow-hidden rounded-[var(--radius)] border"
       style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 3)", borderColor: "var(--border)" }}
     >
-      <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{label}</p>
-      <p className="font-semibold tracking-tight" style={{ fontSize: "calc(var(--fs) * 1.7)" }}>
+      {/* A tone-coloured top edge; decorative, the badge below carries the meaning. */}
+      {tone ? (
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: STATUS_META[tone].color }} />
+      ) : null}
+      <p className="font-medium" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{label}</p>
+      <p className="font-semibold tabular-nums" style={{ fontSize: "calc(var(--fs) * 1.85)", letterSpacing: "-0.02em", lineHeight: 1.15 }}>
         {value}
       </p>
       {note ? (
@@ -227,7 +246,7 @@ export function DataTable<T>({
     // escaped the scroller and gave the whole page a horizontal scrollbar at
     // 320 px, failing WCAG 1.4.10 Reflow. Found by the benchmark.
     <div className="relative min-w-0 overflow-x-auto" tabIndex={0} role="group" aria-label={caption}>
-      <table className="w-full border-collapse" style={{ fontSize: "var(--fs-small)" }}>
+      <table className="mdk-table w-full border-collapse" style={{ fontSize: "var(--fs-small)" }}>
         <caption className="mdk-visually-hidden">{caption}</caption>
         <thead>
           <tr>
@@ -261,7 +280,6 @@ export function DataTable<T>({
               <tr
                 key={key}
                 data-selected={selected || undefined}
-                style={{ background: selected ? "var(--surface-3)" : undefined }}
               >
                 {columns.map((c) => (
                   <td

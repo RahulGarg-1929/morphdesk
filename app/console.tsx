@@ -17,6 +17,7 @@ import { SimulatePanel, type Overrides } from "@/renderer/SimulatePanel";
 import { WhyPanel } from "@/renderer/WhyPanel";
 import { Tour } from "./tour";
 import { Button, controlStyle } from "@/ui/primitives";
+import { LogoMark } from "@/ui/brand";
 
 const SCENARIOS: { id: IntentPlan["intentId"]; text: string }[] = [
   { id: "investigate_failures", text: "Investigate today's failed transactions" },
@@ -179,30 +180,40 @@ export function Console() {
       onStage={setStage}
       header={
         <div className="mx-auto flex w-full max-w-7xl flex-col" style={{ gap: "var(--gap)" }}>
-          <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>
-            <div className="min-w-0">
-              <h1 className="font-semibold tracking-tight" style={{ fontSize: "calc(var(--fs) * 1.25)" }}>
-                MorphDesk
-              </h1>
-              <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
-                {intentDef.description}
-              </p>
+          <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--gap)" }}>
+            <div className="flex min-w-0 items-center" style={{ gap: "calc(var(--gap) * 0.9)" }}>
+              {/* Keyed by plan id: the mark rearranges once per new layout. */}
+              <LogoMark key={plan.id} size={34} animate />
+              <div className="min-w-0">
+                <h1 className="font-semibold" style={{ fontSize: "calc(var(--fs) * 1.3)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+                  MorphDesk
+                </h1>
+                <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+                  {intentDef.description}
+                </p>
+              </div>
             </div>
+            {/* Same controls, same order as before (tab stops are benchmarked);
+                only their weight changes: the contract is a status pill, Undo
+                and Pin share one outline, the explainers are quiet. */}
             <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
-              <Button ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
+              <Button variant="ghost" ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
                 60-second tour
               </Button>
               <ContractBadge contract={contract} extra={undoCheck({ history, plan })} />
-              <Button onClick={undo} disabled={history.length === 0}>
-                Undo
-              </Button>
-              <Button ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
-                {pinned ? "Layout pinned" : "Pin layout"}
-              </Button>
-              <Button ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => setShowWhy((v) => !v)}>
+              <div className="mdk-segmented">
+                <Button variant="ghost" onClick={undo} disabled={history.length === 0}>
+                  Undo
+                </Button>
+                <Button variant="ghost" ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
+                  {pinned ? "Layout pinned" : "Pin layout"}
+                </Button>
+              </div>
+              <Button variant="ghost" ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => setShowWhy((v) => !v)}>
                 Why this layout?
               </Button>
               <Button
+                variant="ghost"
                 ariaExpanded={showSimulate}
                 ariaControls="simulate-panel"
                 onClick={() => setShowSimulate((v) => !v)}
@@ -217,25 +228,28 @@ export function Console() {
               e.preventDefault();
               submit(text);
             }}
-            className="flex flex-wrap items-end"
+            className="flex flex-col"
             style={{ gap: "calc(var(--gap) / 2)" }}
           >
-            <div className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--gap) / 3)" }}>
-              <label htmlFor="intent-input" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
-                What are you trying to do?
-              </label>
+            <label htmlFor="intent-input" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
+              What are you trying to do?
+            </label>
+            <div className="mdk-command flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)", padding: "calc(var(--pad) / 3)" }}>
+              <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" className="shrink-0" style={{ marginInlineStart: "calc(var(--pad) / 2)", color: "var(--text-secondary)" }}>
+                <path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 12l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z" />
+              </svg>
               <input
                 id="intent-input"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder="Investigate today's failed transactions"
-                className="w-full rounded-[var(--radius)] border"
-                style={controlStyle}
+                className="min-w-[12rem] flex-1 rounded-[var(--radius)]"
+                style={{ ...controlStyle, background: "transparent", fontSize: "var(--fs)" }}
               />
+              <Button type="submit" variant="primary">
+                Rebuild interface
+              </Button>
             </div>
-            <Button type="submit" variant="primary">
-              Rebuild interface
-            </Button>
           </form>
 
           {(() => {
@@ -361,8 +375,8 @@ export function Console() {
         plan.drawer.length > 0 ? (
           <section
             aria-labelledby="drawer-heading"
-            className="rounded-[var(--radius)] border"
-            style={{ borderColor: "var(--border)", padding: "var(--pad)" }}
+            className="rounded-[calc(var(--radius)+4px)] border border-dashed"
+            style={{ borderColor: "var(--border)", background: "var(--surface-1)", padding: "var(--pad)" }}
           >
             <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--gap)" }}>
               <h2 id="drawer-heading" className="font-semibold" style={{ fontSize: "var(--fs)" }}>

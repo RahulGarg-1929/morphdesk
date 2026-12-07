@@ -224,7 +224,14 @@ export function AlertsFeed({ density }: ComponentProps) {
             <li
               key={a.id}
               className="mdk-cell flex flex-wrap items-center justify-between rounded-[var(--radius)] border"
-              style={{ gap: "calc(var(--gap) / 2)", padding: "calc(var(--pad) / 1.5)", borderColor: "var(--border)" }}
+              style={{
+                gap: "calc(var(--gap) / 2)",
+                padding: "calc(var(--pad) / 1.5)",
+                borderColor: "var(--border)",
+                // A critical alert gets a red edge; the badge still says "critical" in words.
+                boxShadow: a.severity === "critical" ? "inset 3px 0 0 var(--status-critical)" : undefined,
+                background: a.severity === "critical" ? "var(--surface-2)" : undefined,
+              }}
             >
               {/* Two paragraphs with a real space after the badge: as sibling
                   spans NVDA read "BIN 52489125 min ago". */}
