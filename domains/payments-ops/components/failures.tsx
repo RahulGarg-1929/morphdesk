@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, DataTable, EmptyState, Field, Panel, StatusBadge, controlStyle } from "@/ui/primitives";
 import { ROWS_PER_DENSITY } from "@/ui/density";
 import { usePayments } from "../store";
@@ -276,6 +276,19 @@ export function ResolutionActions() {
   const logAction = usePayments((s) => s.logAction);
   const [confirming, setConfirming] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const focusNext = useRef<"confirm" | "trigger" | null>(null);
+  const row = useRef<HTMLDivElement>(null);
+
+  // "Mark resolved…" is replaced by the confirm step and comes back after it.
+  // Without this, focus fell to the page body and a keyboard user was sent
+  // back to the top of the page (found by a keyboard run, Dec 7).
+  useEffect(() => {
+    const want = focusNext.current;
+    if (!want) return;
+    focusNext.current = null;
+    const buttons = [...(row.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
+    buttons.find((b) => (want === "confirm" ? b.textContent?.startsWith("Confirm") : b.textContent === "Mark resolved…"))?.focus();
+  }, [confirming]);
 
   if (!selectedTxId) {
     return (
@@ -288,12 +301,13 @@ export function ResolutionActions() {
   const act = (label: string) => {
     logAction(label, selectedTxId);
     setDone(label);
+    if (confirming) focusNext.current = "trigger";
     setConfirming(false);
   };
 
   return (
     <Panel title="Resolution" subtitle={selectedTxId} morphKey="resolution-actions">
-      <div className="flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
+      <div ref={row} className="flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
         <Button variant="primary" onClick={() => act("Retried payment")}>
           Retry payment
         </Button>
@@ -303,12 +317,24 @@ export function ResolutionActions() {
             <Button variant="danger" onClick={() => act("Marked resolved")}>
               Confirm: mark resolved
             </Button>
-            <Button variant="quiet" onClick={() => setConfirming(false)}>
+            <Button
+              variant="quiet"
+              onClick={() => {
+                focusNext.current = "trigger";
+                setConfirming(false);
+              }}
+            >
               Cancel
             </Button>
           </>
         ) : (
-          <Button variant="danger" onClick={() => setConfirming(true)}>
+          <Button
+            variant="danger"
+            onClick={() => {
+              focusNext.current = "confirm";
+              setConfirming(true);
+            }}
+          >
             Mark resolved…
           </Button>
         )}
