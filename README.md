@@ -172,7 +172,7 @@ No API keys are needed. Pages: `/` console, `/claims` the same console on a seco
 - **AI at runtime:** none. No model is called; intent matching and layout planning are deterministic code. (An optional LLM intent path is designed but not built.)
 - **AI during development:** Claude (Anthropic) was used as a coding assistant, in claude.ai chat for planning and early scaffolding and in Claude Code for implementation and testing. The owner reviewed the work and can explain every module.
 - **Data:** fully synthetic, from seeded generators (`domains/payments-ops/data/seed.ts`, `domains/claims-intake/data.ts`). Gateway names, BINs, incidents, claims and policy numbers are invented; no person is named.
-- **Libraries:** Next.js 16, React 19, Tailwind CSS 4, zod 4, zustand 5; for testing Vitest, Playwright and axe-core; ESLint and TypeScript. Hosting: Vercel. Fonts: system font stack.
+- **Libraries:** Next.js 16, React 19, Tailwind CSS 4, zod 4, zustand 5; for testing Vitest, Playwright and axe-core; ESLint and TypeScript. Hosting: Vercel. Fonts: Bricolage Grotesque, IBM Plex Sans and IBM Plex Mono (Google Fonts, SIL Open Font License), bundled with the app through the Fontsource packages, so no font is fetched from a third-party server at runtime.
 
 ## Limitations
 
