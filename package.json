@@ -2,6 +2,14 @@
   "name": "morphdesk",
   "version": "0.1.0",
   "private": true,
+  "description": "An operations console that restructures its interface around the user's task and needs, checked against a Morph Contract before every change. SNH'26 WebMorph entry.",
+  "license": "MIT",
+  "author": "Rahul Garg",
+  "homepage": "https://morphdesk.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RahulGarg-1929/morphdesk.git"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
