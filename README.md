@@ -1,5 +1,12 @@
 # MorphDesk
 
+[![CI](https://github.com/RahulGarg-1929/morphdesk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RahulGarg-1929/morphdesk/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live_demo-morphdesk.vercel.app-0f766e)](https://morphdesk.vercel.app)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-2563eb)](LICENSE)
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-111111)
+![AI at runtime: none](https://img.shields.io/badge/AI_at_runtime-none-555555)
+
 **An interface that rebuilds its structure around what you are trying to do, and checks itself before it does.**
 A payments-operations console (synthetic data) whose whole UI is generated from a typed `LayoutPlan`. Built for SpectoV National Hackathon SNH'26, Web Development track, challenge SNH-WD-02 WebMorph.
 
@@ -10,6 +17,8 @@ A payments-operations console (synthetic data) whose whole UI is generated from 
 | ![The overview dashboard: KPIs, volume chart, alerts, failures, settlements and disputes on one page](docs/screenshots/1-dashboard.png) | ![The same console rebuilt as a four-step investigation: failed transactions, root cause, related events, resolution, with the failure pattern called out first and 11 of 11 safety checks passed](docs/screenshots/2-investigate.png) |
 | **The safety checks behind the badge** | **The same task on a phone: one column, a stepper, bigger targets** |
 | ![The Morph Contract panel listing the 11 rules this layout passed, each with what it checked](docs/screenshots/4-contract.png) | <img src="docs/screenshots/5-phone.png" width="320" alt="On a phone the investigation is a guided one-column flow: Back, Step 1 of 4, Next, then the failure pattern and the failures as cards"> |
+
+**Contents:** [Try it](#try-it-in-60-seconds) · [Problem](#the-problem) · [Who it is for](#who-this-is-for) · [What it does](#what-it-does) · [Why you can trust it](#why-you-can-trust-it) · [Architecture](#architecture) · [Evidence](#evidence) · [Accessibility](#accessibility-what-was-tested) · [Run it](#run-it) · [Disclosure](#ai-and-third-party-disclosure) · [Limitations](#limitations)
 
 ## Try it in 60 seconds
 
@@ -96,6 +105,7 @@ flowchart LR
 
 | Folder | What lives there |
 |---|---|
+| `app/` | Next.js routes: `/` payments console, `/claims`, `/bench`, `/baseline`, `/gallery`, and the synthetic data API |
 | `lib/schema/` | zod contracts: `ContextSnapshot`, `FunctionalNeeds`, `IntentPlan`, `LayoutPlan` |
 | `lib/planner/` | `deriveNeeds`, the planner (`plan.ts`), the Morph Contract (`validate.ts`), content-hash ids |
 | `lib/morph/` | Morph controller: apply, offer/propose, accept, decline, undo, pin, hysteresis, focus, view transitions |
@@ -107,10 +117,13 @@ flowchart LR
 | `lib/domain.ts` | What a domain hands the planner and console: registry, intents, components, data |
 | `domains/payments-ops/` | Registry of 16 components, intents, seeded synthetic data and API |
 | `domains/claims-intake/` | Second domain at `/claims`: 8 components, 2 tasks, seeded synthetic claims, on the same planner and console |
+| `ui/` | Primitives with target-size tokens, density, motion and theme |
 | `bench/` | Benchmark harness and results |
-| `tests/` | Unit, invariants and fuzz (Vitest); real-browser axe, reflow and keyboard walkthrough (Playwright) |
+| `tests/` | Unit, invariants, fuzz and golden plans (Vitest); real-browser axe, reflow, keyboard, screen-reader and glass-contrast checks (Playwright) |
+| `scripts/` | `verify.mjs`, the one command that decides whether a change is done |
+| `docs/` | The brief, build plan, submission kit and screenshots ([index](docs/README.md)) |
 
-Design notes and contracts in full: [ARCHITECTURE.md](ARCHITECTURE.md). Build log and decisions: [AGENTS.md](AGENTS.md).
+Design notes and contracts in full: [ARCHITECTURE.md](ARCHITECTURE.md). Build log and decisions: [AGENTS.md](AGENTS.md). Every other project document: [docs/](docs/README.md).
 
 ## Evidence
 
@@ -129,7 +142,22 @@ Task: retry one failed transaction. The baseline at `/baseline` is built from th
 | Retry button, distance from top of page (less is better) | 1464 → **394 px** | 5116 → **517 px** | 5232 → **370 px** |
 | Horizontal scroll / axe violations | 0 / 0 both | 0 / 0 both | 0 / 0 both |
 
-Shown as baseline → MorphDesk; bold marks the better value. **The baseline wins on clicks and taps everywhere**: splitting the task into steps costs activations. In return each screen has fewer things on it, the action sits near the top, keyboard users need fewer focus moves, and touch targets grow. MorphDesk does not force that trade: ask for a monitoring task on a wide screen and the planner returns the dashboard, because that is the right shape there. The guided flow appears when the task is a sequence or the context is constrained. Whether that trade helps real people is what a user study would have to show; this does not claim it. The two screen-reader rows are read from Chrome's accessibility tree, the tree NVDA and JAWS are given, at the moment of acting; a screen reader may group some items (a table row, for example), so they are not arrow-key counts. What moved since `34a2120` (8 Dec re-run): only the baseline's Retry distance on a phone and at 320 px, 20 px further down (5096 → 5116, 5213 → 5232), because the shared disputes list is now sorted by due date as its caption says; every MorphDesk number is identical. The investigation now opens the main pattern's newest failure by itself, but the harness still presses "Investigate this pattern", so MorphDesk is still charged that step (one activation, two focus moves) although it no longer needs it. What moved before that, since `d2d7a7c`: on a phone the baseline grew, because both pages share components and a table now stacks each row as a card instead of scrolling sideways, which makes the 16-panel page much longer (Retry 3053 → 5096 px); the baseline also gained the failure-pattern button. On a wide screen MorphDesk got slightly worse (text items 26 → 34, Retry 327 → 394 px), because the header now names what the layout set aside and the first step leads with the failure pattern. The Home button costs one more keyboard move and one more interactive element on a wide screen (15 → 16, 24 → 26 counting the logo shortcut); on phones it sits inside More tools. The glass look changed spacing only. While re-running, the benchmark found the logo's new home target was 34 px and lowered the phone's smallest target from 48 px (now sized like every other control), a 2 px sideways scroll at 320 px in the failure-pattern box (fixed), and the harness was changed to let the first key press's layout change land before it counts on (it raced the slower glass rendering and pressed the wrong button). Full table and method: [/bench](https://morphdesk.vercel.app/bench), [bench/run.mjs](bench/run.mjs).
+Shown as baseline → MorphDesk; bold marks the better value. **The baseline wins on clicks and taps everywhere**: splitting the task into steps costs activations. In return each screen has fewer things on it, the action sits near the top, keyboard users need fewer focus moves, and touch targets grow. MorphDesk does not force that trade: ask for a monitoring task on a wide screen and the planner returns the dashboard, because that is the right shape there. The guided flow appears when the task is a sequence or the context is constrained. Whether that trade helps real people is what a user study would have to show; this does not claim it.
+
+The two screen-reader rows are read from Chrome's accessibility tree, the tree NVDA and JAWS are given, at the moment of acting; a screen reader may group some items (a table row, for example), so they are not arrow-key counts.
+
+<details>
+<summary>What changed between benchmark runs, and what re-running it found</summary>
+
+What moved since `34a2120` (8 Dec re-run): only the baseline's Retry distance on a phone and at 320 px, 20 px further down (5096 → 5116, 5213 → 5232), because the shared disputes list is now sorted by due date as its caption says; every MorphDesk number is identical. The investigation now opens the main pattern's newest failure by itself, but the harness still presses "Investigate this pattern", so MorphDesk is still charged that step (one activation, two focus moves) although it no longer needs it.
+
+What moved before that, since `d2d7a7c`: on a phone the baseline grew, because both pages share components and a table now stacks each row as a card instead of scrolling sideways, which makes the 16-panel page much longer (Retry 3053 → 5096 px); the baseline also gained the failure-pattern button. On a wide screen MorphDesk got slightly worse (text items 26 → 34, Retry 327 → 394 px), because the header now names what the layout set aside and the first step leads with the failure pattern. The Home button costs one more keyboard move and one more interactive element on a wide screen (15 → 16, 24 → 26 counting the logo shortcut); on phones it sits inside More tools. The glass look changed spacing only.
+
+While re-running, the benchmark found the logo's new home target was 34 px and lowered the phone's smallest target from 48 px (now sized like every other control), a 2 px sideways scroll at 320 px in the failure-pattern box (fixed), and the harness was changed to let the first key press's layout change land before it counts on (it raced the slower glass rendering and pressed the wrong button).
+
+</details>
+
+Full table and method: [/bench](https://morphdesk.vercel.app/bench), [bench/run.mjs](bench/run.mjs).
 
 ### Tests
 
@@ -156,6 +184,8 @@ A first re-test on 5 Dec found the announcement spoken, but a re-asked task was 
 
 ## Run it
 
+Needs Node.js 22 (the version CI uses).
+
 ```bash
 npm install
 npx playwright install chromium   # first time only: the browser checks need it
@@ -177,9 +207,26 @@ No API keys are needed. Pages: `/` console, `/claims` the same console on a seco
 ## AI and third-party disclosure
 
 - **AI at runtime:** none. No model is called; intent matching and layout planning are deterministic code. (An optional LLM intent path is designed but not built.)
-- **AI during development:** Claude (Anthropic) was used as a coding assistant, in claude.ai chat for planning and early scaffolding and in Claude Code for implementation and testing. The owner reviewed the work and can explain every module.
+- **AI during development:** Claude (Anthropic) was used as a coding assistant, in claude.ai chat for planning and early scaffolding and in Claude Code for implementation, testing and documentation. The owner reviewed the work and can explain every module. Commits authored `Claude <noreply@anthropic.com>` come from those sessions, and the handoff log in [AGENTS.md](AGENTS.md) records those sessions: what was built, what testing found, and what was left undone.
 - **Data:** fully synthetic, from seeded generators (`domains/payments-ops/data/seed.ts`, `domains/claims-intake/data.ts`). Gateway names, BINs, incidents, claims and policy numbers are invented; no person is named.
-- **Libraries:** Next.js 16, React 19, Tailwind CSS 4, zod 4, zustand 5; for testing Vitest, Playwright, axe-core and sharp (reads screenshots for the glass contrast check); ESLint and TypeScript. Hosting: Vercel. Fonts: Inter (the default glass look), Bricolage Grotesque, IBM Plex Sans and IBM Plex Mono (SIL Open Font License), bundled with the app through the Fontsource packages, so no font is fetched from a third-party server at runtime.
+- **Libraries, fonts and services:**
+
+  | Used for | What | Licence |
+  |---|---|---|
+  | App framework | Next.js 16, React 19 | MIT |
+  | Styling | Tailwind CSS 4 | MIT |
+  | Schemas and state | zod 4, zustand 5 | MIT |
+  | Fonts | Inter (the default glass look), Bricolage Grotesque, IBM Plex Sans, IBM Plex Mono, bundled through the Fontsource packages, so no font is fetched from a third-party server at runtime | SIL Open Font License 1.1 |
+  | Unit, invariant and golden-plan tests | Vitest | MIT |
+  | Browser checks and the benchmark | Playwright driving Chromium | Apache 2.0 |
+  | Accessibility rules | axe-core | MPL 2.0 |
+  | Reading screenshots for the glass contrast check | sharp | Apache 2.0 |
+  | Language and lint | TypeScript; ESLint with eslint-config-next | Apache 2.0; MIT |
+  | Hosting | Vercel | hosted service |
+
+### Who did what
+
+Rahul Garg entered alone and owns the project. He chose the challenge and the problem, set the direction, and made the product and design decisions, including the glass visual design and what shipped when. He wrote the "Who this is for" section and tested the app himself, including the NVDA screen-reader passes described above. Claude wrote most of the code, tests and documentation in working sessions that he directed and reviewed.
 
 ## Limitations
 
@@ -190,3 +237,7 @@ No API keys are needed. Pages: `/` console, `/claims` the same console on a seco
 - The benchmark is a scripted proxy, and on clicks and taps the conventional dashboard does better.
 - Two domains. Payments operations is the full product; claims intake is deliberately small (two tasks) and exists to show the planner is not tied to one domain. Its risk signals are four fixed rules, not fraud detection, and its decisions are simulated: nothing is paid or sent. The benchmark covers payments only. Synthetic data; the "most recent 500 transactions" window is labelled as such.
 - Screen-reader testing is the owner's own NVDA + Brave passes, not sessions with screen-reader users (see above).
+
+## Licence
+
+The code is released under the [MIT licence](LICENSE), © 2026 Rahul Garg. The bundled fonts keep the SIL Open Font License, and each dependency keeps its own licence (listed above). All data is synthetic and generated by code in this repository.
