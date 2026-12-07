@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/primitives";
 import type { Check, ContractResult } from "@/lib/planner/validate";
 
@@ -13,10 +13,38 @@ export function ContractBadge({ contract, extra }: { contract: ContractResult; e
   const checks = extra ? [...contract.checks, extra] : contract.checks;
   const passed = checks.filter((c) => c.ok).length;
   const ok = passed === checks.length;
+  const root = useRef<HTMLDivElement>(null);
+
+  // A disclosure: Escape or a click elsewhere closes it, and Escape returns
+  // focus to the badge (it used to stay open over the page).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      root.current?.querySelector("button")?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
 
   return (
-    <div className="relative">
-      <Button variant={ok ? "good" : "bad"} onClick={() => setOpen((v) => !v)} ariaPressed={open}>
+    <div ref={root} className="relative">
+      <Button
+        variant={ok ? "good" : "bad"}
+        onClick={() => setOpen((v) => !v)}
+        ariaExpanded={open}
+        ariaControls="contract-panel"
+        // The words "safety checks" are hidden on a phone; the name keeps them.
+        ariaLabel={`${passed}/${checks.length} safety checks`}
+      >
         <span
           aria-hidden="true"
           className="inline-flex items-center justify-center rounded-full"
@@ -25,11 +53,13 @@ export function ContractBadge({ contract, extra }: { contract: ContractResult; e
           <span style={{ color: ok ? "var(--status-good-tint)" : "var(--status-critical-tint)" }}>{ok ? "✓" : "✕"}</span>
         </span>
         <span style={{ marginInlineStart: 6 }}>
-          {passed}/{checks.length} safety checks
+          {passed}/{checks.length}
+          <span className="mdk-hide-narrow"> safety checks</span>
         </span>
       </Button>
       {open ? (
         <div
+          id="contract-panel"
           className="mdk-raised mdk-reveal absolute right-0 z-20 origin-top-right mt-2 w-[min(28rem,90vw)] rounded-[calc(var(--radius)+4px)] border"
           style={{ background: "var(--surface-1)", borderColor: "transparent", padding: "var(--pad)" }}
         >

@@ -600,3 +600,103 @@ summary.mdk-summary::before {
 details[open] > summary.mdk-summary::before {
   content: "▾" / "";
 }
+
+/* ---- Tables on narrow panels -------------------------------------------- */
+/* Below 28rem of panel width (a phone) a table's rows become stacked cards:
+   each cell shows its column name above its value, and the row action spans
+   the card. No sideways scrolling, no clipped Amount column (found on a real
+   phone, Dec 7). Wide panels keep the ordinary table. The cell labels are
+   aria-hidden; screen readers keep the real header association. */
+.mdk-cell-label {
+  display: none;
+}
+.mdk-table-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 28rem) {
+  .mdk-table,
+  .mdk-table tbody,
+  .mdk-table td {
+    display: block;
+  }
+  .mdk-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mdk-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    padding-block: calc(var(--pad) / 2);
+    border-bottom: 1px solid var(--border);
+  }
+  .mdk-table td {
+    border: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    min-width: 0;
+  }
+  .mdk-table .mdk-cell-label {
+    display: block;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+  }
+  .mdk-table td.mdk-cell-action {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Phone header -------------------------------------------------------- */
+/* Below 640 px the header is one row: logo, contract badge, Undo and a More
+   button that opens the other tools. On wider screens the More button is
+   hidden and the tools sit inline. Hidden with display:none, so a hidden
+   control is also out of the tab order and the accessibility tree. */
+.mdk-more-button {
+  display: none;
+}
+@media (max-width: 639px) {
+  .mdk-hide-narrow {
+    display: none;
+  }
+  .mdk-vh-narrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mdk-more-button {
+    display: inline-flex;
+  }
+  .mdk-more-panel {
+    display: none;
+  }
+  .mdk-more-panel[data-open] {
+    display: flex;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 15rem;
+    padding: 6px;
+    border-radius: calc(var(--radius) + 4px);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.16);
+  }
+  .mdk-more-panel[data-open] > * {
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 640px) {
+  .mdk-more-panel {
+    display: contents;
+  }
+}

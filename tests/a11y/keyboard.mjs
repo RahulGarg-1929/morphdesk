@@ -164,5 +164,57 @@ for (const c of CASES) {
   await context.close();
 }
 
+// An empty step is never a dead end: its "Open the latest …" button fills the
+// panel, and focus moves to the panel heading instead of falling to <body>
+// (the pressed button disappears). Keyboard only.
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: "Investigate today's failed transactions", exact: true }).click();
+  await page.waitForTimeout(800);
+  await page.getByRole("tab", { name: /Related events/ }).click();
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: /^Open the latest / }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(500);
+  const focused = await page.evaluate(() => document.activeElement?.id ?? "");
+  const rows = await page.locator('[data-morph-key="related-events"] tbody tr').count();
+  const ok = focused === "related-events-title" && rows > 0;
+  if (!ok) failures += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  keyboard · empty step offers a way in and keeps focus  (focus on "${focused}", ${rows} related rows)`);
+  await context.close();
+}
+
+// Phone header: "More tools" and the contract badge are disclosures. Escape
+// closes each and puts focus back on the button that opened it.
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(1000);
+  const results = [];
+  for (const [name, panel] of [["More tools", "#more-tools"], [/safety checks/, "#contract-panel"]]) {
+    const button = page.getByRole("button", { name });
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(200);
+    const opened = (await button.getAttribute("aria-expanded")) === "true" && (await page.locator(panel).isVisible());
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
+    const closed = (await button.getAttribute("aria-expanded")) === "false";
+    const back = await button.evaluate((el) => el === document.activeElement);
+    results.push({ name: String(name), ok: opened && closed && back });
+  }
+  const headerHeight = await page.evaluate(() => document.querySelector("header")?.getBoundingClientRect().height ?? 0);
+  const ok = results.every((r) => r.ok) && headerHeight < 844 / 2;
+  if (!ok) failures += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  keyboard · phone header disclosures close on Escape and return focus  (${results.map((r) => `${r.name}: ${r.ok ? "ok" : "broken"}`).join("; ")}; header ${Math.round(headerHeight)} px of 844)`);
+  await context.close();
+}
+
 await browser.close();
 process.exit(failures === 0 ? 0 : 1);
