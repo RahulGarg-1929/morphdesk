@@ -20,6 +20,8 @@ import { WhyPanel } from "@/renderer/WhyPanel";
 import { Tour } from "./tour";
 import { tourDeviceStep } from "@/lib/morph/tourDevice";
 import { Button, controlStyle } from "@/ui/primitives";
+import { LogoMark } from "@/ui/brand";
+import { Reveal, prefersReducedMotion, pulse } from "@/ui/motion";
 
 /**
  * The console every domain runs in. It knows nothing about any domain: the
@@ -56,6 +58,8 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const [intent, setIntent] = useState<IntentPlan>(() => matchIntent(domain.start.text, domain.intents, domain.defaultIntent));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
   const [showDrawer, setShowDrawer] = useState(false);
+  /** Counts explicit rebuilds; keys the tick on "Rebuild interface". */
+  const [rebuilt, setRebuilt] = useState(0);
   const planned = useRef<{ intent: IntentPlan; include: string[]; backtracks: number } | null>(null);
   const context = useMemo<ContextSnapshot>(() => {
     const withBehavior = backtracks > 0 ? { ...device, behavior: { ...device.behavior, backtracks } } : device;
@@ -143,8 +147,9 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
       const target = host?.querySelector<HTMLElement>("h2, h3, h4") ?? host;
       if (target) {
         if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-        target.focus();
-        target.scrollIntoView({ block: "nearest" });
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        pulse(target);
         setFocusAfterMorph(null);
       } else if (frames++ < 20) {
         requestAnimationFrame(tryFocus);
@@ -184,6 +189,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     setTracker(freshTracker());
     setIntent(resolved);
     setFocusStageFor(resolved.intentId);
+    setRebuilt((n) => n + 1);
   };
 
   const chooseIntent = (id: IntentPlan["intentId"], label: string) => {
@@ -226,41 +232,52 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
       }}
       header={
         <div className="mx-auto flex w-full max-w-7xl flex-col" style={{ gap: "var(--gap)" }}>
-          <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>
-            <div className="min-w-0">
-              <h1 className="font-semibold tracking-tight" style={{ fontSize: "calc(var(--fs) * 1.25)" }}>
-                {domain.title}
-              </h1>
-              <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
-                {intentDef.description}
-              </p>
+          <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--gap)" }}>
+            <div className="flex min-w-0 items-center" style={{ gap: "calc(var(--gap) * 0.9)" }}>
+              {/* Keyed by plan id: the mark rearranges once per new layout. */}
+              <LogoMark key={plan.id} size={34} animate />
+              <div className="min-w-0">
+                <h1 className="font-semibold" style={{ fontSize: "calc(var(--fs) * 1.3)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+                  {domain.title}
+                </h1>
+                <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+                  {intentDef.description}
+                </p>
+              </div>
             </div>
+            {/* Same controls, same order as before (tab stops are benchmarked);
+                only their weight changes: the contract is a status pill, Undo
+                and Pin share one outline, the explainers are quiet. */}
             <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
               {domain.tour ? (
-                <Button ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
+                <Button variant="ghost" ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
                   60-second tour
                 </Button>
               ) : null}
               <ContractBadge contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
-              <Button
-                onClick={() => {
-                  undo();
-                  // Count it once the undone layout is on screen: with a view
-                  // transition the store updates a frame later, and a
-                  // suggestion made before that would be about the old layout.
-                  void morphSettled().then(noteBack);
-                }}
-                disabled={history.length === 0}
-              >
-                Undo
-              </Button>
-              <Button ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
-                {pinned ? "Layout pinned" : "Pin layout"}
-              </Button>
-              <Button ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => setShowWhy((v) => !v)}>
+              <div className="mdk-segmented">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    undo();
+                    // Count it once the undone layout is on screen: with a view
+                    // transition the store updates a frame later, and a
+                    // suggestion made before that would be about the old layout.
+                    void morphSettled().then(noteBack);
+                  }}
+                  disabled={history.length === 0}
+                >
+                  Undo
+                </Button>
+                <Button variant="ghost" ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
+                  {pinned ? "Layout pinned" : "Pin layout"}
+                </Button>
+              </div>
+              <Button variant="ghost" ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => setShowWhy((v) => !v)}>
                 Why this layout?
               </Button>
               <Button
+                variant="ghost"
                 ariaExpanded={showSimulate}
                 ariaControls="simulate-panel"
                 onClick={() => setShowSimulate((v) => !v)}
@@ -275,25 +292,33 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               e.preventDefault();
               submit(text);
             }}
-            className="flex flex-wrap items-end"
+            className="flex flex-col"
             style={{ gap: "calc(var(--gap) / 2)" }}
           >
-            <div className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--gap) / 3)" }}>
-              <label htmlFor="intent-input" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
-                What are you trying to do?
-              </label>
+            <label htmlFor="intent-input" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
+              What are you trying to do?
+            </label>
+            <div className="mdk-command flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)", padding: "calc(var(--pad) / 3)" }}>
+              <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24" className="shrink-0" style={{ marginInlineStart: "calc(var(--pad) / 2)", color: "var(--text-secondary)" }}>
+                <path fill="currentColor" d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 12l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z" />
+              </svg>
               <input
                 id="intent-input"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={domain.placeholder}
-                className="w-full rounded-[var(--radius)] border"
-                style={controlStyle}
+                className="min-w-[12rem] flex-1 rounded-[var(--radius)]"
+                style={{ ...controlStyle, background: "transparent", fontSize: "var(--fs)" }}
               />
+              <Button type="submit" variant="primary">
+                Rebuild interface
+                {rebuilt > 0 ? (
+                  <span key={rebuilt} className="mdk-done" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
+              </Button>
             </div>
-            <Button type="submit" variant="primary">
-              Rebuild interface
-            </Button>
           </form>
 
           {(() => {
@@ -357,6 +382,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
           ) : null}
 
           {showTour && domain.tour ? (
+            <Reveal fromSelector='[aria-controls="tour-panel"]'>
             <Tour
               onInvestigate={() => chooseIntent(domain.tour!.investigate.id, domain.tour!.investigate.text)}
               // Step 2 simulates a device unlike the real one, so a suggestion
@@ -380,13 +406,17 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
                 requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-controls="tour-panel"]')?.focus());
               }}
             />
+            </Reveal>
           ) : null}
 
           {showWhy ? (
+            <Reveal fromSelector='[aria-controls="why-panel"]'>
             <WhyPanel plan={plan} previous={history[0] ?? null} titleOf={titleOf} />
+            </Reveal>
           ) : null}
 
           {showSimulate ? (
+            <Reveal fromSelector='[aria-controls="simulate-panel"]'>
             <SimulatePanel
               device={device}
               overrides={overrides}
@@ -398,6 +428,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               memory={memory}
               intentId={plan.inputs.intent.intentId}
             />
+            </Reveal>
           ) : null}
 
           {proposal ? (
@@ -426,8 +457,8 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
         {plan.drawer.length > 0 ? (
           <section
             aria-labelledby="drawer-heading"
-            className="rounded-[var(--radius)] border"
-            style={{ borderColor: "var(--border)", padding: "var(--pad)" }}
+            className="rounded-[calc(var(--radius)+4px)] border border-dashed"
+            style={{ borderColor: "var(--border)", background: "var(--surface-1)", padding: "var(--pad)" }}
           >
             <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--gap)" }}>
               <h2 id="drawer-heading" className="font-semibold" style={{ fontSize: "var(--fs)" }}>
@@ -438,7 +469,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               </Button>
             </div>
             {showDrawer ? (
-              <ul className="mt-2 flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
+              <ul className="mdk-reveal mt-2 flex flex-col origin-top-right" style={{ gap: "calc(var(--gap) / 2)" }}>
                 {plan.drawer.map((id) => {
                   const title = titleOf(id);
                   return (

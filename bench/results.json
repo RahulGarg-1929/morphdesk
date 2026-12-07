@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T12:30:21.307Z",
-  "commit": "4655643",
+  "generatedAt": "2026-12-07T12:45:10.892Z",
+  "commit": "d2d7a7c",
   "task": "Retry one failed transaction",
   "disclaimer": "Simulated proxy metrics from a scripted Chromium session. Not a user study.",
   "profiles": [
@@ -45,7 +45,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 173,
       "headingsBefore": 12,
-      "actionTopPx": 1394,
+      "actionTopPx": 1340,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -68,7 +68,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 26,
       "headingsBefore": 3,
-      "actionTopPx": 487,
+      "actionTopPx": 518,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -89,7 +89,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 173,
       "headingsBefore": 12,
-      "actionTopPx": 1394,
+      "actionTopPx": 1340,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -112,7 +112,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 26,
       "headingsBefore": 3,
-      "actionTopPx": 309,
+      "actionTopPx": 327,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -133,7 +133,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 173,
       "headingsBefore": 12,
-      "actionTopPx": 3179,
+      "actionTopPx": 3053,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -159,7 +159,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 25,
       "headingsBefore": 3,
-      "actionTopPx": 846,
+      "actionTopPx": 935,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -180,7 +180,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 173,
       "headingsBefore": 12,
-      "actionTopPx": 3179,
+      "actionTopPx": 3053,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -206,7 +206,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 25,
       "headingsBefore": 3,
-      "actionTopPx": 846,
+      "actionTopPx": 935,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -227,7 +227,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 173,
       "headingsBefore": 12,
-      "actionTopPx": 3577,
+      "actionTopPx": 3400,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -253,7 +253,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 25,
       "headingsBefore": 3,
-      "actionTopPx": 1049,
+      "actionTopPx": 1172,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -274,7 +274,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 173,
       "headingsBefore": 12,
-      "actionTopPx": 3577,
+      "actionTopPx": 3400,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -300,7 +300,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 25,
       "headingsBefore": 3,
-      "actionTopPx": 618,
+      "actionTopPx": 659,
       "axeViolations": 0,
       "axeRules": []
     }

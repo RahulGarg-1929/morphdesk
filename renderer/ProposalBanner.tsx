@@ -39,11 +39,11 @@ export function ProposalBanner({
       role="group"
       aria-labelledby="proposal-heading"
       data-proposal={proposal.status}
-      className="rounded-[var(--radius)] border"
+      className="mdk-panel rounded-[calc(var(--radius)+4px)] border"
       style={{
         borderColor: "var(--accent-solid)",
         borderLeftWidth: 4,
-        background: "var(--surface-1)",
+        background: "linear-gradient(90deg, var(--accent-tint), var(--surface-1) 45%)",
         padding: "calc(var(--pad) / 1.2)",
       }}
     >

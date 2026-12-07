@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { STAGE_VIEWS } from "./archetypes";
 import { NAV_VIEWS } from "./nav";
@@ -28,6 +28,15 @@ export function Shell({
   /** When a narrower screen is being simulated, show the content at that width. */
   frameWidth?: number;
 }) {
+  // Moving between steps of the same plan staggers the panels in (CSS
+  // [data-enter="step"]). A new plan does not: the morph has its own view
+  // transition, and two animations at once would fight. Adjust-state-on-prop-
+  // change pattern, so no effect and no extra render pass.
+  const [track, setTrack] = useState({ planId: plan.id, stage: activeStage, entering: false });
+  if (track.planId !== plan.id || track.stage !== activeStage) {
+    setTrack({ planId: plan.id, stage: activeStage, entering: track.planId === plan.id });
+  }
+
   const StageView = STAGE_VIEWS[plan.archetype];
   const Nav = NAV_VIEWS[plan.nav];
   const showsAllStages = plan.archetype === "dashboard" || plan.archetype === "linear-compact";
@@ -46,11 +55,10 @@ export function Shell({
         Skip to content
       </a>
 
-      <header
-        className="border-b"
-        style={{ background: "var(--surface-1)", borderColor: "var(--border)", padding: "var(--pad)" }}
-      >
-        {header}
+      <header className="border-b" style={{ background: "var(--surface-1)", borderColor: "var(--border)" }}>
+        {/* Keyed by plan id so the brand line sweeps once per new layout. */}
+        <div key={plan.id} className="mdk-brandbar" data-sweep aria-hidden="true" />
+        <div style={{ padding: "var(--pad)", paddingBlock: "calc(var(--pad) * 1.25)" }}>{header}</div>
       </header>
 
       <div
@@ -58,6 +66,7 @@ export function Shell({
         data-simulated-width={frameWidth}
         style={{
           padding: "var(--pad)",
+          paddingBlockStart: "calc(var(--pad) * 1.5)",
           gap: "var(--gap)",
           ...(frameWidth ? { maxWidth: frameWidth, outline: "1px dashed var(--border)", outlineOffset: -1 } : {}),
         }}
@@ -70,7 +79,7 @@ export function Shell({
         >
           {plan.nav !== "bottom-bar" ? <Nav plan={plan} activeStage={activeStage} onStage={onStage} /> : null}
 
-          <main id="morph-main" tabIndex={-1} className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--gap) * 1.5)" }}>
+          <main id="morph-main" tabIndex={-1} data-enter={track.entering ? "step" : undefined} className="flex min-w-0 flex-1 flex-col" style={{ gap: "calc(var(--gap) * 1.5)" }}>
             {visible.map((stage) =>
               stage ? <StageView key={stage.id} stage={stage} plan={plan} headingId={`${stage.id}-heading`} /> : null,
             )}

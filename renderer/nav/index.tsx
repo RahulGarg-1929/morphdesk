@@ -4,6 +4,19 @@ import { useEffect, useRef } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { Button, cx } from "@/ui/primitives";
 import { useTitleOf } from "../DomainContext";
+import { prefersReducedMotion, pulse } from "@/ui/motion";
+
+/** Glide to a panel heading, put focus there and pulse the panel once. */
+function jumpTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return false;
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  history.replaceState(null, "", `#${id}`);
+  pulse(target);
+  return true;
+}
 
 interface NavProps {
   plan: LayoutPlan;
@@ -22,8 +35,11 @@ export function Sidebar({ plan }: NavProps) {
             <li key={node.id}>
               <a
                 href={`#${node.id}-title`}
-                className="inline-flex items-center rounded-[var(--radius)] border px-3"
-                style={{ minHeight: "var(--target)", fontSize: "var(--fs-small)", borderColor: "var(--border)" }}
+                onClick={(e) => {
+                  if (jumpTo(`${node.id}-title`)) e.preventDefault();
+                }}
+                className="mdk-btn mdk-btn-ghost inline-flex items-center rounded-[var(--radius)] border px-3 font-medium"
+                style={{ minHeight: "var(--target)", fontSize: "var(--fs-small)", borderColor: "transparent", color: "var(--text-secondary)" }}
               >
                 {titleOf(node.id)}
               </a>
@@ -35,35 +51,64 @@ export function Sidebar({ plan }: NavProps) {
   );
 }
 
-/** Task with steps on a wide screen: steps as tabs. */
+/**
+ * Task with steps on a wide screen: steps as tabs, drawn as a progress rail.
+ * The visible number and tick are aria-hidden; the hidden "Step N:" text
+ * already says the position, so nothing is read twice.
+ */
 export function TopTabs({ plan, activeStage, onStage }: NavProps) {
   return (
     <nav aria-label="Task steps">
-      <ul role="tablist" className="flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
-        {plan.stages.map((stage, i) => (
-          <li key={stage.id} role="presentation">
-            <button
-              role="tab"
-              id={`tab-${stage.id}`}
-              aria-selected={i === activeStage}
-              aria-controls="morph-main"
-              onClick={() => onStage(i)}
-              className={cx(
-                "mdk-chip inline-flex items-center rounded-[var(--radius)] border px-3 font-medium",
-                i === activeStage && "bg-[var(--accent-solid)] text-[var(--accent-on)]",
-              )}
-              style={{
-                minHeight: "var(--target)",
-                fontSize: "var(--fs-small)",
-                borderColor: i === activeStage ? "transparent" : "var(--border)",
-                background: i === activeStage ? "var(--accent-solid)" : "var(--surface-1)",
-              }}
-            >
-              <span className="mdk-visually-hidden">Step {i + 1}: </span>
-              {stage.title}
-            </button>
-          </li>
-        ))}
+      <ul role="tablist" className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
+        {plan.stages.map((stage, i) => {
+          const current = i === activeStage;
+          const done = i < activeStage;
+          return (
+            <li key={stage.id} role="presentation" className="flex items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
+              {i > 0 ? (
+                <span
+                  aria-hidden="true"
+                  className="hidden h-[2px] w-6 rounded-full sm:block"
+                  style={{ background: i <= activeStage ? "var(--accent-solid)" : "var(--border)" }}
+                />
+              ) : null}
+              <button
+                role="tab"
+                id={`tab-${stage.id}`}
+                aria-selected={current}
+                aria-controls="morph-main"
+                onClick={() => onStage(i)}
+                className={cx("mdk-chip mdk-btn relative inline-flex items-center rounded-full border font-medium", !current && "mdk-btn-ghost")}
+                style={{
+                  minHeight: "var(--target)",
+                  fontSize: "var(--fs-small)",
+                  gap: 8,
+                  paddingInline: "calc(var(--pad) * 0.5) calc(var(--pad) * 1.1)",
+                  borderColor: current ? "var(--accent-solid)" : "var(--border)",
+                  background: current ? "var(--accent-tint)" : "var(--surface-1)",
+                  color: current ? "var(--accent-ink)" : "var(--text-primary)",
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="inline-flex shrink-0 items-center justify-center rounded-full tabular-nums"
+                  style={{
+                    width: 22,
+                    height: 22,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: current || done ? "var(--accent-solid)" : "var(--surface-3)",
+                    color: current || done ? "var(--accent-on)" : "var(--text-secondary)",
+                  }}
+                >
+                  {done ? "✓" : i + 1}
+                </span>
+                <span className="mdk-visually-hidden">Step {i + 1}: </span>
+                {stage.title}
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
@@ -77,9 +122,16 @@ export function Stepper({ plan, activeStage, onStage }: NavProps) {
       <Button onClick={() => onStage(Math.max(0, activeStage - 1))} disabled={activeStage === 0}>
         Back
       </Button>
-      <p aria-live="polite" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
-        Step {activeStage + 1} of {total}: {plan.stages[activeStage]?.title}
-      </p>
+      <div className="flex min-w-[10rem] flex-1 flex-col items-center" style={{ gap: 6 }}>
+        <p aria-live="polite" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
+          Step {activeStage + 1} of {total}: {plan.stages[activeStage]?.title}
+        </p>
+        <div className="mdk-progress w-full max-w-xs" aria-hidden="true">
+          {plan.stages.map((stage, i) => (
+            <span key={stage.id} data-done={i <= activeStage || undefined} />
+          ))}
+        </div>
+      </div>
       <Button
         variant="primary"
         onClick={() => onStage(Math.min(total - 1, activeStage + 1))}

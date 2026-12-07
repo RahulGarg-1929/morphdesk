@@ -16,9 +16,13 @@ export function ContractBadge({ contract, extra }: { contract: ContractResult; e
 
   return (
     <div className="relative">
-      <Button onClick={() => setOpen((v) => !v)} ariaPressed={open}>
-        <span aria-hidden="true" style={{ color: ok ? "var(--status-good)" : "var(--status-critical)" }}>
-          {ok ? "✓" : "✕"}
+      <Button variant={ok ? "good" : "bad"} onClick={() => setOpen((v) => !v)} ariaPressed={open}>
+        <span
+          aria-hidden="true"
+          className="inline-flex items-center justify-center rounded-full"
+          style={{ width: 18, height: 18, fontSize: 11, background: "currentColor" }}
+        >
+          <span style={{ color: ok ? "var(--status-good-tint)" : "var(--status-critical-tint)" }}>{ok ? "✓" : "✕"}</span>
         </span>
         <span style={{ marginInlineStart: 6 }}>
           {passed}/{checks.length} safety checks
@@ -26,8 +30,8 @@ export function ContractBadge({ contract, extra }: { contract: ContractResult; e
       </Button>
       {open ? (
         <div
-          className="absolute right-0 z-20 mt-2 w-[min(28rem,90vw)] rounded-[var(--radius)] border"
-          style={{ background: "var(--surface-1)", borderColor: "var(--border)", padding: "var(--pad)" }}
+          className="mdk-raised mdk-reveal absolute right-0 z-20 origin-top-right mt-2 w-[min(28rem,90vw)] rounded-[calc(var(--radius)+4px)] border"
+          style={{ background: "var(--surface-1)", borderColor: "transparent", padding: "var(--pad)" }}
         >
           <h2 className="font-semibold" style={{ fontSize: "var(--fs)" }}>
             Morph Contract

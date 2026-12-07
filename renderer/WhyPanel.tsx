@@ -54,8 +54,8 @@ export function WhyPanel({
       id="why-panel"
       role="group"
       aria-labelledby="why-heading"
-      className="rounded-[var(--radius)] border"
-      style={{ borderColor: "var(--border)", background: "var(--surface-1)", padding: "calc(var(--pad) / 1.2)" }}
+      className="mdk-panel rounded-[calc(var(--radius)+4px)] border"
+      style={{ borderColor: "var(--border)", background: "var(--surface-1)", padding: "var(--pad)" }}
     >
       <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>
         <h2 id="why-heading" className="font-semibold" style={{ fontSize: "var(--fs)" }}>
@@ -78,16 +78,17 @@ export function WhyPanel({
       ) : isEmptyDiff(diff) ? (
         <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>Same arrangement as before; only settings changed.</p>
       ) : (
-        <ul className="list-disc pl-5" style={{ fontSize: "var(--fs-small)" }}>
-          {diff.archetype ? <li>Layout: {diff.archetype[0].replace("-", " ")} → {diff.archetype[1].replace("-", " ")}</li> : null}
-          {diff.steps ? <li>Steps: {diff.steps[0]} → {diff.steps[1]}</li> : null}
-          {diff.nav ? <li>Navigation: {diff.nav[0].replace("-", " ")} → {diff.nav[1].replace("-", " ")}</li> : null}
-          {diff.density ? <li>Spacing: {diff.density[0]} → {diff.density[1]}</li> : null}
-          <li>
-            {diff.added.length} added, {diff.moved.length} moved to another step, {diff.demoted.length} moved to the drawer,{" "}
-            {diff.kept} unchanged.
-          </li>
-        </ul>
+        <>
+          <ul className="mt-1 flex flex-col" style={{ fontSize: "var(--fs-small)", gap: 6 }}>
+            {diff.archetype ? <Change label="Layout" from={diff.archetype[0].replace("-", " ")} to={diff.archetype[1].replace("-", " ")} /> : null}
+            {diff.steps ? <Change label="Steps" from={String(diff.steps[0])} to={String(diff.steps[1])} /> : null}
+            {diff.nav ? <Change label="Navigation" from={diff.nav[0].replace("-", " ")} to={diff.nav[1].replace("-", " ")} /> : null}
+            {diff.density ? <Change label="Spacing" from={diff.density[0]} to={diff.density[1]} /> : null}
+          </ul>
+          <p className="mt-2" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+            {`${diff.added.length} added, ${diff.moved.length} moved to another step, ${diff.demoted.length} moved to the drawer, ${diff.kept} unchanged.`}
+          </p>
+        </>
       )}
 
       <h3 className="mt-3 font-semibold" style={{ fontSize: "var(--fs-small)" }}>
@@ -114,8 +115,14 @@ export function WhyPanel({
                     {marker ? " " : null}
                     {marker ? (
                       <span
-                        className="ml-1 rounded-full border px-2"
-                        style={{ borderColor: "var(--border)", color: "var(--text-primary)" }}
+                        className="ml-1 rounded-full px-2 font-medium"
+                        style={
+                          added.has(id)
+                            ? { background: "var(--status-good-tint)", color: "var(--status-good-ink)" }
+                            : demoted.has(id)
+                              ? { background: "var(--status-warning-tint)", color: "var(--status-warning-ink)" }
+                              : { background: "var(--accent-tint)", color: "var(--accent-ink)" }
+                        }
                       >
                         {marker}
                       </span>
@@ -175,5 +182,29 @@ export function WhyPanel({
         </pre>
       </details>
     </div>
+  );
+}
+
+/**
+ * One before → after row. Real spaces between the parts (not only margins), so
+ * a screen reader reads "Layout: dashboard → split detail" rather than one
+ * glued word.
+ */
+function Change({ label, from, to }: { label: string; from: string; to: string }) {
+  return (
+    // Inline, not flex: a flex row drops whitespace-only text between items.
+    <li style={{ lineHeight: 1.9 }}>
+      <span className="inline-block font-medium" style={{ minWidth: "6.5rem" }}>{`${label}:`}</span>{" "}
+      <span className="rounded-full px-2 line-through" style={{ background: "var(--surface-3)", color: "var(--text-secondary)" }}>
+        {from}
+      </span>
+      {/* The arrow is plain inline text with its spaces, as it was before the
+          chips: a separate hidden "to" span was trimmed by the browser and read
+          as "dashboardtosplit detail" (caught by the screen-reader test). */}
+      {" → "}
+      <span className="rounded-full px-2 font-medium" style={{ background: "var(--accent-tint)", color: "var(--accent-ink)" }}>
+        {to}
+      </span>
+    </li>
   );
 }

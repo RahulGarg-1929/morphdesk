@@ -8,6 +8,7 @@ import { BACK_TRIGGER, BACK_WINDOW_MS, recentBacks, type BackTracker } from "@/l
 import { stanceOf, tallyOf, type PrefMemory, type SuggestionCause } from "@/lib/prefs/memory";
 import type { IntentId } from "@/lib/schema";
 import { Button, controlStyle } from "@/ui/primitives";
+import { readTheme, writeTheme, type ThemeChoice } from "@/ui/theme";
 
 export type Overrides = NonNullable<ContextSnapshot["overrides"]>;
 
@@ -76,6 +77,12 @@ export function SimulatePanel({
     (n): n is string => n !== null,
   );
 
+  // Appearance is a display preference, not a planner input: it changes
+  // colours only, so it is applied directly rather than proposed.
+  // The panel only ever renders in the browser (the console waits for a real
+  // device reading), so reading <html> here is safe.
+  const [theme, setTheme] = useState<ThemeChoice>(readTheme);
+
   const widthValue = overrides.viewport ? String(overrides.viewport.w) : "device";
   const zoomValue = overrides.zoom ? String(overrides.zoom) : "device";
   const pointerValue = overrides.pointer ?? "device";
@@ -86,7 +93,7 @@ export function SimulatePanel({
       id="simulate-panel"
       role="group"
       aria-labelledby="simulate-heading"
-      className="rounded-[var(--radius)] border"
+      className="mdk-panel rounded-[calc(var(--radius)+4px)] border"
       style={{ borderColor: "var(--border)", background: "var(--surface-1)", padding: "calc(var(--pad) / 1.2)" }}
     >
       <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>
@@ -153,6 +160,24 @@ export function SimulatePanel({
             <option value="device">This device ({device.pointer === "coarse" ? "touch" : "mouse"})</option>
             <option value="fine">Mouse or trackpad</option>
             <option value="coarse">Touch</option>
+          </select>
+        </Field>
+
+        <Field id="sim-theme" label="Appearance">
+          <select
+            id="sim-theme"
+            value={theme}
+            onChange={(e) => {
+              const next = e.target.value as ThemeChoice;
+              writeTheme(next);
+              setTheme(next);
+            }}
+            style={controlStyle}
+            className="w-full rounded-[var(--radius)] border"
+          >
+            <option value="system">This device&apos;s setting</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
           </select>
         </Field>
       </div>
