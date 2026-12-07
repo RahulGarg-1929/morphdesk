@@ -29,6 +29,8 @@ import { Reveal, prefersReducedMotion, pulse } from "@/ui/motion";
  * through `domain`. Payments-ops is the default.
  */
 
+// How many set-aside panels get a named chip; the rest are counted.
+const SET_ASIDE_CHIPS = 6;
 const INTRO_KEY = "mdk-intro-seen";
 const INTRO_EVENT = "mdk-intro-seen";
 const noSubscribe = () => () => {};
@@ -352,7 +354,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
                 number of controls precedes the content, so tab-stop counts in
                 the benchmark are unchanged on desktop. */}
             <div ref={moreRoot} className="relative flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
-              <ContractBadge contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
+              <ContractBadge planId={plan.id} contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
               <Button
                 variant="ghost"
                 onClick={() => {
@@ -483,6 +485,27 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               </div>
             );
           })()}
+
+          {plan.drawer.length > 0 && plan.archetype !== "dashboard" ? (
+            // What this layout set aside, named where the eye already is. Each
+            // chip shares its panel's view-transition name, so during a morph a
+            // leaving panel visibly shrinks into its chip (and grows back out of
+            // it on Undo). Not on a phone: there the strip would push the task
+            // off the first screen, and the drawer below says the same thing.
+            <div className="mdk-hide-narrow flex flex-wrap items-center" style={{ gap: "6px", fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+              <span id="set-aside-label">Set aside for this task ({plan.drawer.length}):</span>
+              <ul aria-labelledby="set-aside-label" className="flex flex-wrap" style={{ gap: "6px" }}>
+                {plan.drawer.slice(0, SET_ASIDE_CHIPS).map((id) => (
+                  <li key={id} className="mdk-aside-chip" style={{ viewTransitionName: `mk-${id}` }}>
+                    {titleOf(id)}
+                  </li>
+                ))}
+                {plan.drawer.length > SET_ASIDE_CHIPS ? (
+                  <li className="mdk-aside-chip">+{plan.drawer.length - SET_ASIDE_CHIPS} more, listed below</li>
+                ) : null}
+              </ul>
+            </div>
+          ) : null}
 
           {clarify ? (
             <div role="status" className="rounded-[var(--radius)] border" style={{ borderColor: "var(--border)", padding: "calc(var(--pad) / 1.5)" }}>

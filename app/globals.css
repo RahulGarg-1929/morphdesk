@@ -582,6 +582,44 @@ td.tabular-nums,
     transform: scale(0.97);
   }
 }
+/* Set-aside chips (header). A panel leaving the layout shares its name with
+   one of these, so its group flies from the panel's box to the chip's box.
+   The image pair clips, so the shrinking panel never spills past the chip;
+   the panel image fades out early and the chip fades in late. */
+.mdk-aside-chip {
+  view-transition-class: mk-chip;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 10px;
+  background: var(--surface-2, var(--surface-1));
+  color: var(--text-primary, inherit);
+}
+::view-transition-group(*.mk-chip) {
+  animation-duration: 520ms;
+}
+::view-transition-image-pair(*.mk-chip) {
+  overflow: hidden;
+  border-radius: 12px;
+}
+::view-transition-old(*.mk-chip) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  animation: mdk-vt-chip-out 520ms var(--ease-out) both;
+}
+::view-transition-new(*.mk-chip) {
+  height: 100%;
+  animation: mdk-vt-chip-in 520ms var(--ease-out) both;
+}
+@keyframes mdk-vt-chip-out {
+  0% { opacity: 1; }
+  60% { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+@keyframes mdk-vt-chip-in {
+  0%, 55% { opacity: 0; }
+  100% { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
