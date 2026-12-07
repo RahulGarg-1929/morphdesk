@@ -1,18 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Density } from "@/lib/schema";
 import { Button, DataTable, EmptyState, Panel, StatTile, StatusBadge, type StatusTone } from "@/ui/primitives";
 import { ROWS_PER_DENSITY } from "@/ui/density";
 import { usePayments } from "../store";
 import { computeKpis, hourlyVolume, type HourBucket } from "../lib/analysis";
 import { clockUTC, money, percent, sinceLabel } from "../lib/format";
 
-export interface ComponentProps {
-  density: Density;
-  /** Set by the planner when raised contrast or large zoom makes charts unreadable. */
-  preferTables?: boolean;
-}
+export type { ComponentProps } from "@/lib/domain";
+import type { ComponentProps } from "@/lib/domain";
 
 export function KpiStrip() {
   const data = usePayments((s) => s.data);

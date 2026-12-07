@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMPONENTS, REGISTRY, getSpec, validateRegistry } from "@/domains/payments-ops/registry";
-import { IntentIdSchema } from "@/lib/schema";
+import { INTENTS, PAYMENTS_INTENT_IDS } from "@/domains/payments-ops/intents";
 import { ROWS_PER_DENSITY, TARGET_PX } from "@/ui/density";
 
 describe("registry", () => {
@@ -30,8 +30,23 @@ describe("registry", () => {
     }
   });
 
+  it("the intent catalogue and the id list agree", () => {
+    expect(INTENTS.map((i) => i.id).sort()).toEqual([...PAYMENTS_INTENT_IDS].sort());
+  });
+
+  // Intent ids are plain strings in the shared schema now (each domain declares
+  // its own), so a typo in relevance or requiredFor is caught here, not by tsc.
+  it("relevance and requiredFor name only this domain's intents", () => {
+    const known = new Set<string>(PAYMENTS_INTENT_IDS);
+    for (const spec of REGISTRY) {
+      for (const intent of [...Object.keys(spec.relevance), ...spec.requiredFor]) {
+        expect(known.has(intent), `${spec.id} names unknown intent "${intent}"`).toBe(true);
+      }
+    }
+  });
+
   it("every intent has at least one required component, so no plan can be empty", () => {
-    for (const intent of IntentIdSchema.options) {
+    for (const intent of PAYMENTS_INTENT_IDS) {
       expect(REGISTRY.some((s) => s.requiredFor.includes(intent)), `no component is required for ${intent}`).toBe(true);
     }
   });
