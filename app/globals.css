@@ -1173,6 +1173,11 @@ html:not([data-settled]) #morph-main > section:nth-of-type(n + 3) {
 /* Logo as a home shortcut: no button chrome, a small lift on hover. */
 .mdk-logo-home {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Pointer target follows the density's target size like every other control. */
+  min-width: var(--target);
+  min-height: var(--target);
   padding: 0;
   border: 0;
   background: none;
