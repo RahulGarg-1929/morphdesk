@@ -9,7 +9,8 @@ import {
   type Stage,
 } from "@/lib/schema";
 import { REGISTRY } from "@/domains/payments-ops/registry";
-import { getIntentDef, type IntentDef } from "@/domains/payments-ops/intents";
+import { INTENTS } from "@/domains/payments-ops/intents";
+import { findIntent, type IntentDef } from "@/lib/domain";
 import { LOAD_BUDGET, NARROW_PX, SCORE_WEIGHTS, TARGET_BY_DENSITY } from "./constants";
 import { contextHashInput, deriveNeeds, effectiveWidth, resolveContext } from "./needs";
 import { hashOf } from "./hash";
@@ -24,7 +25,12 @@ export interface PlanInput {
   include?: string[];
   /** Per-component bias in [-1, 1] learned from this viewer's feedback. */
   preferences?: Record<string, number>;
+  /**
+   * The domain's registry and intent catalogue. Both default to payments-ops,
+   * the first domain; any other domain passes its own (see domains/claims-intake).
+   */
   registry?: ComponentSpec[];
+  intents?: IntentDef[];
 }
 
 /**
@@ -81,7 +87,7 @@ export function buildPlan(input: PlanInput): LayoutPlan {
   const prefs = input.preferences ?? {};
   const ctx = resolveContext(input.context);
   const needs = deriveNeeds(input.context);
-  const intentDef: IntentDef = getIntentDef(input.intent.intentId);
+  const intentDef: IntentDef = findIntent(input.intents ?? INTENTS, input.intent.intentId);
   const reasons: Reason[] = [...needs.provenance];
   const say = (code: string, subject: string, message: string, evidence?: string) =>
     reasons.push({ code, subject, message, evidence });

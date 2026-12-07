@@ -14,21 +14,13 @@ export type Archetype = z.infer<typeof ArchetypeSchema>;
 export const NavPatternSchema = z.enum(["sidebar", "top-tabs", "stepper", "bottom-bar"]);
 export type NavPattern = z.infer<typeof NavPatternSchema>;
 
-export const IntentIdSchema = z.enum([
-  "monitor_overview",
-  "investigate_failures",
-  "reconcile_settlement",
-  "handle_dispute",
-  "triage_alerts",
-]);
+/**
+ * Intent ids are declared by each domain (domains/<name>/intents.ts), not here,
+ * so adding a domain never edits the shared schema. snake_case, so they cannot
+ * be confused with kebab-case component ids.
+ */
+export const IntentIdSchema = z.string().regex(/^[a-z]+(_[a-z]+)*$/, "must be snake_case");
 export type IntentId = z.infer<typeof IntentIdSchema>;
-
-/** Intents that are step-by-step workflows (used by the planner's archetype rules). */
-export const FLOW_INTENTS: readonly IntentId[] = [
-  "investigate_failures",
-  "handle_dispute",
-  "reconcile_settlement",
-];
 
 /** Plain-English record of one planner decision; powers the why-panel. */
 export const ReasonSchema = z.object({
