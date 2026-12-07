@@ -90,7 +90,7 @@ export function ClaimsQueue({ density }: ComponentProps) {
     [data, type],
   );
   const limit = ROWS_PER_DENSITY[density];
-  const rows = showAll ? filtered.slice(0, 40) : filtered.slice(0, limit);
+  const rows = showAll ? filtered : filtered.slice(0, limit);
   const decisionOf = (id: string) => decisions.find((d) => d.claimId === id);
 
   return (
@@ -151,7 +151,7 @@ export function ClaimsQueue({ density }: ComponentProps) {
       />
       {filtered.length > limit ? (
         <Button variant="quiet" onClick={() => setShowAll((v) => !v)} ariaPressed={showAll}>
-          {showAll ? `Show top ${limit}` : `Show more (${Math.min(filtered.length, 40) - limit} more)`}
+          {showAll ? `Show top ${limit}` : `Show all ${filtered.length}`}
         </Button>
       ) : null}
     </Panel>

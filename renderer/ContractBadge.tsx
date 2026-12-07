@@ -59,7 +59,10 @@ export function ContractBadge({ contract, extra, planId }: { contract: ContractR
           {/* Counts up when a new layout lands, as if each check ticks off.
               Visual only: the button's name always carries the real count. */}
           <span aria-hidden="true" style={{ fontVariantNumeric: "tabular-nums" }}>
-            {shown}/{checks.length}
+            {/* When every check passed, both numbers count up together (4/4,
+                8/8, 11/11), so a frame caught mid-count never reads as a
+                failure ("7/11"). A real failure shows its real numbers. */}
+            {ok ? `${Math.max(1, shown)}/${Math.max(1, shown)}` : `${passed}/${checks.length}`}
           </span>
           <span className="mdk-hide-narrow"> safety checks</span>
         </span>
