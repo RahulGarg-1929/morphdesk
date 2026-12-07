@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ContextSnapshot, IntentPlan } from "@/lib/schema";
 import { buildPlan } from "@/lib/planner/plan";
 import { matchIntent } from "@/lib/intent/matcher";
@@ -28,6 +28,27 @@ import { Reveal, prefersReducedMotion, pulse } from "@/ui/motion";
  * registry, the task catalogue, the components and the data all come in
  * through `domain`. Payments-ops is the default.
  */
+
+const INTRO_KEY = "mdk-intro-seen";
+const INTRO_EVENT = "mdk-intro-seen";
+const noSubscribe = () => () => {};
+const platformShortcut = () => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K");
+function subscribeIntro(onChange: () => void) {
+  window.addEventListener(INTRO_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(INTRO_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+function readFirstVisit(): boolean {
+  try {
+    return window.localStorage.getItem(INTRO_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
+
 export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const SCENARIOS = domain.scenarios;
   const device = useDeviceContext();
@@ -51,6 +72,34 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const [showWhy, setShowWhy] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const tasksFold = useRef<HTMLDetailsElement>(null);
+  // Ctrl+K / Cmd+K puts the cursor in the task field from anywhere (a modified
+  // key, so WCAG 2.1.4 single-key shortcuts does not apply). The hint names the
+  // right key once in the browser; on the server it renders nothing.
+  const shortcutHint = useSyncExternalStore(noSubscribe, platformShortcut, () => null);
+  // First visit: one line saying what this console does. Not a button, so it
+  // adds no tab stop; it goes once a task has been chosen, and stays gone.
+  const firstVisit = useSyncExternalStore(subscribeIntro, readFirstVisit, () => false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        const input = document.getElementById("intent-input") as HTMLInputElement | null;
+        if (!input) return;
+        e.preventDefault();
+        input.focus();
+        input.select();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  const markIntroSeen = () => {
+    try {
+      window.localStorage.setItem(INTRO_KEY, "1");
+    } catch {
+      // Private mode: the line simply shows again next visit.
+    }
+    window.dispatchEvent(new Event(INTRO_EVENT));
+  };
   const moreRoot = useRef<HTMLDivElement>(null);
   // Phone "More" menu: an item closes it; Escape closes it and returns focus to
   // the More button; a tap elsewhere closes it.
@@ -213,6 +262,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     setClarify(undefined);
     setInclude([]);
     setTracker(freshTracker());
+    markIntroSeen();
     setIntent(resolved);
     setFocusStageFor(resolved.intentId);
     setRebuilt((n) => n + 1);
@@ -222,6 +272,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     // On a phone the task list folds away once a task is chosen, so the new
     // first step is on screen. Focus moves to that step's heading anyway.
     if (tasksFold.current) tasksFold.current.open = false;
+    markIntroSeen();
     setClarify(undefined);
     setInclude([]);
     setTracker(freshTracker());
@@ -247,6 +298,25 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   }
 
   const intentDef = findIntent(domain.intents, plan.inputs.intent.intentId);
+  // What the matcher makes of the text so far, shown before anything changes.
+  // The same deterministic matcher that Enter uses, so the preview cannot
+  // promise a different result.
+  const preview = text.trim().length >= 3 ? matchIntent(text, domain.intents, domain.defaultIntent) : null;
+  const previewText = (() => {
+    if (!preview) return null;
+    if (preview.clarify) {
+      const labels = preview.clarify.map((id) => domain.intents.find((i) => i.id === id)?.label).filter(Boolean);
+      return { lead: "Not sure yet.", body: `Could be: ${labels.join(", ")}. Press Enter to choose; nothing changes until you do.` };
+    }
+    const def = domain.intents.find((i) => i.id === preview.intentId);
+    if (!def) return null;
+    if (def.id === plan.inputs.intent.intentId) return { lead: "Understood:", body: `${def.label}. Already on screen.` };
+    const steps = def.flow.map((f) => f.title).join(" → ");
+    return {
+      lead: "Understood:",
+      body: `${def.label}. ${def.flow.length === 1 ? "One view" : `Steps: ${steps}`}. Press Enter to rebuild; nothing changes until you do.`,
+    };
+  })();
   const titleOf = (id: string) => domain.registry.find((s) => s.id === id)?.title ?? id;
   const tourDevice = tourDeviceStep(device);
 
@@ -335,6 +405,11 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
             className="flex flex-col"
             style={{ gap: "calc(var(--gap) / 2)" }}
           >
+            {firstVisit ? (
+              <p className="rounded-[var(--radius)]" style={{ fontSize: "var(--fs-small)", background: "var(--accent-tint)", color: "var(--accent-ink)", padding: "calc(var(--pad) / 2) calc(var(--pad) * 0.75)" }}>
+                <strong>New here?</strong> This console rebuilds its layout around the task you type. Try the challenge&apos;s own example below, or say it your way.
+              </p>
+            ) : null}
             <label htmlFor="intent-input" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
               What are you trying to do?
             </label>
@@ -344,12 +419,22 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               </svg>
               <input
                 id="intent-input"
+                aria-describedby={previewText ? "intent-preview" : undefined}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={domain.placeholder}
                 className="min-w-[12rem] flex-1 rounded-[var(--radius)]"
                 style={{ ...controlStyle, background: "transparent", fontSize: "var(--fs)" }}
               />
+              {shortcutHint ? (
+                <kbd
+                  aria-hidden="true"
+                  className="mdk-hide-narrow rounded border"
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 12, padding: "1px 6px", color: "var(--text-secondary)", borderColor: "var(--border)" }}
+                >
+                  {shortcutHint}
+                </kbd>
+              ) : null}
               <Button type="submit" variant="primary" ariaLabel="Rebuild interface">
                 Rebuild<span className="mdk-hide-narrow">&nbsp;interface</span>
                 {rebuilt > 0 ? (
@@ -359,6 +444,11 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
                 ) : null}
               </Button>
             </div>
+            {previewText ? (
+              <p id="intent-preview" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+                <strong style={{ color: "var(--accent-ink)" }}>{previewText.lead}</strong> {previewText.body}
+              </p>
+            ) : null}
           </form>
 
           {(() => {
