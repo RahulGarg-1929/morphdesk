@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T17:25:40.496Z",
-  "commit": "ce2ab9e",
+  "generatedAt": "2026-12-07T17:52:10.689Z",
+  "commit": "34a2120",
   "task": "Retry one failed transaction",
   "disclaimer": "Simulated proxy metrics from a scripted Chromium session. Not a user study.",
   "profiles": [
@@ -53,22 +53,22 @@
       "profile": "desktop",
       "variant": "morphdesk",
       "mode": "keyboard",
-      "tabs": 15,
+      "tabs": 16,
       "activations": 4,
       "completed": true,
       "trail": [
-        "state the intent (10)",
+        "state the intent (11)",
         "select a failed transaction (2)",
         "go to the Resolution step (2)",
         "retry (1)"
       ],
-      "interactive": 24,
+      "interactive": 26,
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
       "readingStops": 34,
       "headingsBefore": 3,
-      "actionTopPx": 606,
+      "actionTopPx": 539,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -106,13 +106,13 @@
         "go to the Resolution step",
         "retry"
       ],
-      "interactive": 24,
+      "interactive": 26,
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
       "readingStops": 34,
       "headingsBefore": 3,
-      "actionTopPx": 403,
+      "actionTopPx": 394,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -133,7 +133,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 178,
       "headingsBefore": 12,
-      "actionTopPx": 4898,
+      "actionTopPx": 5096,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -153,7 +153,7 @@
         "Next (0)",
         "retry (1)"
       ],
-      "interactive": 20,
+      "interactive": 21,
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
@@ -180,7 +180,7 @@
       "horizontalOverflowPx": 0,
       "readingStops": 178,
       "headingsBefore": 12,
-      "actionTopPx": 4898,
+      "actionTopPx": 5096,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -200,7 +200,7 @@
         "Next",
         "retry"
       ],
-      "interactive": 20,
+      "interactive": 21,
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
@@ -247,13 +247,13 @@
         "Next (0)",
         "retry (1)"
       ],
-      "interactive": 20,
+      "interactive": 21,
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
       "readingStops": 14,
       "headingsBefore": 3,
-      "actionTopPx": 635,
+      "actionTopPx": 649,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -294,7 +294,7 @@
         "Next",
         "retry"
       ],
-      "interactive": 20,
+      "interactive": 21,
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
