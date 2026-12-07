@@ -1169,3 +1169,41 @@ html:not([data-settled]) #morph-main > section:nth-of-type(n + 3) {
 [data-motion="reduced"] nav {
   animation: none !important;
 }
+
+/* Logo as a home shortcut: no button chrome, a small lift on hover. */
+.mdk-logo-home {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: transform 260ms var(--ease-spring);
+}
+@media (hover: hover) {
+  .mdk-logo-home:hover {
+    transform: translateY(-1px) scale(1.04);
+  }
+}
+.mdk-logo-home:active {
+  transform: scale(0.95);
+  transition-duration: 80ms;
+}
+/* Shown only where the More menu exists (phones). */
+.mdk-only-narrow {
+  display: none;
+}
+@media (max-width: 639px) {
+  .mdk-only-narrow {
+    display: contents;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mdk-logo-home {
+    transition: none;
+  }
+  .mdk-logo-home:hover,
+  .mdk-logo-home:active {
+    transform: none;
+  }
+}

@@ -8,7 +8,7 @@ import { useMorph, undoCheck, morphSettled } from "@/lib/morph/store";
 import { SSR_CONTEXT, useDeviceContext } from "@/lib/signals/context";
 import { backtracksSignal, freshTracker, recordBack, type BackTracker } from "@/lib/signals/behavior";
 import { stanceOf } from "@/lib/prefs/memory";
-import { findIntent, type Domain } from "@/lib/domain";
+import type { Domain } from "@/lib/domain";
 import { PAYMENTS_DOMAIN } from "@/domains/payments-ops/domain";
 import { DomainProvider } from "@/renderer/DomainContext";
 import { Shell } from "@/renderer/Shell";
@@ -283,6 +283,12 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     setIntent({ intentId: id, confidence: 1, slots: {}, source: "scenario" });
   };
 
+  // Home: the full dashboard, the console's starting point. An explicit
+  // request like any task button, so it moves focus to the new first step and
+  // is one Undo away. The command box is cleared rather than filled in.
+  const goHome = () => chooseIntent(domain.start.id, "");
+  const atHome = plan?.inputs.intent.intentId === domain.start.id;
+
   const reasonFor = useMemo(() => {
     const map = new Map<string, string>();
     for (const r of plan?.reasons ?? []) if (!map.has(r.subject)) map.set(r.subject, r.message);
@@ -299,7 +305,6 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     );
   }
 
-  const intentDef = findIntent(domain.intents, plan.inputs.intent.intentId);
   // What the matcher makes of the text so far, shown before anything changes.
   // The same deterministic matcher that Enter uses, so the preview cannot
   // promise a different result.
@@ -337,15 +342,18 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
           <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--gap)" }}>
             <div className="relative flex min-w-0 items-center" style={{ gap: "calc(var(--gap) * 0.9)" }}>
               {/* Keyed by plan id: the mark rearranges once per new layout. */}
-              <LogoMark key={plan.id} size={34} animate />
+              {/* The logo goes home, as in most apps. A pointer shortcut only:
+                  keyboard and screen-reader users have the labelled Home button,
+                  so this one stays out of the tab order and the tree rather than
+                  adding a second "Home" stop. */}
+              <button type="button" tabIndex={-1} aria-hidden="true" onClick={goHome} className="mdk-logo-home" title="Home">
+                <LogoMark key={plan.id} size={34} animate />
+              </button>
               <div className="min-w-0">
                 {/* On a phone the logo stands for the name, so the header fits one row; the h1 stays for screen readers. */}
                 <h1 className="mdk-vh-narrow font-semibold" style={{ fontSize: "calc(var(--fs) * 1.3)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>
                   {domain.title}
                 </h1>
-                <p className="mdk-hide-narrow" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
-                  {intentDef.description}
-                </p>
               </div>
             </div>
             {/* The contract and Undo are always in reach. On a phone the other
@@ -355,6 +363,12 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
                 number of controls precedes the content, so tab-stop counts in
                 the benchmark are unchanged on desktop. */}
             <div ref={moreRoot} className="relative flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
+              <span className="mdk-hide-narrow">
+                <Button variant="ghost" onClick={goHome} ariaCurrent={atHome}>
+                  <HomeIcon />
+                  Home
+                </Button>
+              </span>
               <ContractBadge planId={plan.id} contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
               <Button
                 variant="ghost"
@@ -377,6 +391,12 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
                 </Button>
               </span>
               <div id="more-tools" className="mdk-more-panel" data-open={moreOpen || undefined}>
+                <span className="mdk-only-narrow">
+                  <Button variant="ghost" onClick={() => closeMoreAfter(goHome)} ariaCurrent={atHome}>
+                    <HomeIcon />
+                    Home
+                  </Button>
+                </span>
                 <Button variant="ghost" ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => closeMoreAfter(() => setShowWhy((v) => !v))}>
                   Why this layout?
                 </Button>
@@ -672,3 +692,12 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
 }
 
 export type { ContextSnapshot };
+
+/** House outline for the Home button. Decorative: the word "Home" is the name. */
+function HomeIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" style={{ marginInlineEnd: 6 }}>
+      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
+}
