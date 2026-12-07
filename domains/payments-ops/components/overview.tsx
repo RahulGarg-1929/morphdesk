@@ -29,7 +29,7 @@ export function KpiStrip() {
           at spacious density (found by the benchmark's reflow measurement). */}
       <div
         className="grid"
-        style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr))" }}
+        style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))" }}
         data-testid="kpi-grid"
       >
         <StatTile
