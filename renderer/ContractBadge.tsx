@@ -30,8 +30,8 @@ export function ContractBadge({ contract, extra }: { contract: ContractResult; e
       </Button>
       {open ? (
         <div
-          className="mdk-raised absolute right-0 z-20 mt-2 w-[min(28rem,90vw)] rounded-[calc(var(--radius)+4px)] border"
-          style={{ background: "var(--surface-1)", borderColor: "var(--border)", padding: "var(--pad)" }}
+          className="mdk-raised mdk-reveal absolute right-0 z-20 origin-top-right mt-2 w-[min(28rem,90vw)] rounded-[calc(var(--radius)+4px)] border"
+          style={{ background: "var(--surface-1)", borderColor: "transparent", padding: "var(--pad)" }}
         >
           <h2 className="font-semibold" style={{ fontSize: "var(--fs)" }}>
             Morph Contract

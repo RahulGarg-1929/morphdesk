@@ -117,7 +117,7 @@ export function Button({
       aria-expanded={ariaExpanded}
       aria-controls={ariaControls}
       className={cx(
-        "mdk-chip mdk-btn inline-flex items-center justify-center rounded-[var(--radius)] border font-medium",
+        "mdk-chip mdk-btn relative inline-flex items-center justify-center rounded-[var(--radius)] border font-medium",
         `mdk-btn-${variant}`,
         "disabled:opacity-50",
         styles[variant],
@@ -178,14 +178,14 @@ export function StatTile({
     // read sibling spans as one run ("Transactions5001 pending").
     <div
       className="mdk-cell mdk-inset relative flex min-w-0 flex-col items-start overflow-hidden rounded-[var(--radius)] border"
-      style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 3)", borderColor: "var(--border)" }}
+      style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 3)", borderColor: "transparent" }}
     >
       {/* A tone-coloured top edge; decorative, the badge below carries the meaning. */}
       {tone ? (
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px]" style={{ background: STATUS_META[tone].color }} />
       ) : null}
       <p className="font-medium" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{label}</p>
-      <p className="font-semibold tabular-nums" style={{ fontSize: "calc(var(--fs) * 1.85)", letterSpacing: "-0.02em", lineHeight: 1.15 }}>
+      <p className="font-semibold tabular-nums" style={{ fontFamily: "var(--font-display)", fontSize: "calc(var(--fs) * 1.95)", letterSpacing: "-0.02em", lineHeight: 1.15 }}>
         {value}
       </p>
       {note ? (
@@ -354,7 +354,8 @@ export const controlStyle = {
   minHeight: "var(--target)",
   padding: "calc(var(--pad) / 2)",
   fontSize: "var(--fs-small)",
-  borderColor: "var(--border)",
+  // Form fields keep a visible edge (3:1, WCAG 1.4.11); cards do not need one.
+  borderColor: "var(--control-border)",
   background: "var(--surface-1)",
   color: "var(--text-primary)",
 };

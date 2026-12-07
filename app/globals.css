@@ -3,23 +3,25 @@
 /*
   Design tokens. Three axes the planner controls at runtime by setting attributes
   on the shell: data-density, data-contrast, data-motion.
-  System font stacks only: no network fetch at build time.
+  Fonts are bundled from npm (Fontsource): no network fetch at build or run time.
 */
 :root {
   color-scheme: light;
 
-  /* Neutrals carry a slight blue tint so surfaces read as one family. */
-  --surface-1: #ffffff; /* panels, chart surface */
-  --surface-2: #f4f6fa; /* page plane; also inset tiles */
-  --surface-3: #eceff5; /* subtle fills, table header, hover */
-  --text-primary: #141821;
-  --text-secondary: #565e70;
-  --border: rgba(20, 30, 60, 0.13);
-  --grid: #e4e7ee;
-  --axis: #b9bfcc;
-  --focus: #4338ca;
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 2px 8px rgba(16, 24, 40, 0.05);
-  --shadow-raised: 0 4px 6px -2px rgba(16, 24, 40, 0.06), 0 12px 24px -4px rgba(16, 24, 40, 0.12);
+  /* "Control-room ledger": warm paper by day, graphite by night, one teal
+     signal colour. Structure comes from surface shifts, not outlines. */
+  --surface-1: #fffdf8; /* cards */
+  --surface-2: #f4f1ea; /* page plane; also inset tiles */
+  --surface-3: #ebe7dd; /* subtle fills, hover */
+  --text-primary: #1c1b18;
+  --text-secondary: #5d5a52;
+  --border: rgba(28, 27, 24, 0.1); /* hairlines: table rows, dividers */
+  --control-border: #8a867c; /* 3.5:1 on the card: form fields keep a visible edge (1.4.11) */
+  --grid: #e3ded2;
+  --axis: #b5b0a4;
+  --focus: #0b6b63;
+  --shadow-card: 0 1px 0 rgba(28, 27, 24, 0.04), 0 1px 3px rgba(28, 27, 24, 0.07), 0 6px 16px -8px rgba(28, 27, 24, 0.12);
+  --shadow-raised: 0 4px 8px -2px rgba(28, 27, 24, 0.08), 0 20px 40px -12px rgba(28, 27, 24, 0.22);
 
   /* Chart series: validated for CVD and contrast in both modes. */
   --series-1: #257de0; /* successful */
@@ -27,13 +29,12 @@
   --seq-500: #2370cd;
   --seq-250: #84b9f3;
 
-  /* The one brand accent (indigo), used for the current task, the current step
-     and primary actions. Solid fills carry text: white on #4338ca is 7.8:1. */
-  --accent-solid: #4338ca;
+  /* The one signal colour (teal): the current task, the current step, primary
+     actions, focus. White on #0b6b63 is 6.4:1. */
+  --accent-solid: #0b6b63;
   --accent-on: #ffffff;
-  --accent-tint: #ecebfa; /* 10% accent over white */
-  --accent-ink: #3730a3; /* text on the tint: 8.3:1 */
-  --brand-gradient: linear-gradient(90deg, #4338ca, #0891b2 55%, #059669);
+  --accent-tint: #e7eee9;
+  --accent-ink: #095a53;
 
   /* Status: always paired with an icon and a text label, never colour alone.
      Tints are precomputed (not color-mix) so axe can measure their contrast. */
@@ -44,12 +45,19 @@
   --status-good-ink: #006c10;
   --status-warning-ink: #7a4f00;
   --status-critical-ink: #b22526;
-  --status-good-tint: #e6f7e9;
-  --status-warning-tint: #fff5e0;
-  --status-critical-tint: #fcebeb;
+  --status-good-tint: #e6f5e3;
+  --status-warning-tint: #fbf0d9;
+  --status-critical-tint: #f9e6e2;
 
-  --font-system: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: "Bricolage Grotesque Variable", "IBM Plex Sans", system-ui, sans-serif;
+  --font-system: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Motion: one easing, three durations, all inside 180–320 ms. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-mid: 240ms;
+  --dur-slow: 300ms;
 
   /* Overwritten by data-density below; these are the "comfortable" defaults. */
   --target: 32px;
@@ -61,69 +69,69 @@
 }
 
 /* Dark tokens, used when the OS asks for dark (unless the viewer chose light)
-   or when the viewer chose dark. Kept in one block via a shared selector list. */
+   or when the viewer chose dark. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --surface-1: #141821;
-    --surface-2: #0b0e14;
-    --surface-3: #1d222d;
-    --text-primary: #e8ebf2;
-    --text-secondary: #a3abbb;
-    --border: rgba(170, 185, 215, 0.16);
-    --grid: #262c38;
-    --axis: #4a5262;
-    --focus: #a5b4fc;
-    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 1px 2px rgba(0, 0, 0, 0.4);
-    --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+    --surface-1: #181b1f;
+    --surface-2: #0f1113;
+    --surface-3: #22262b;
+    --text-primary: #ecebe6;
+    --text-secondary: #a5a49c;
+    --border: rgba(236, 235, 230, 0.1);
+    --control-border: #6b6f76; /* 3.4:1 on the card: form fields keep a visible edge (1.4.11) */
+    --grid: #2a2e33;
+    --axis: #50545a;
+    --focus: #5fd4c4;
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
+    --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
     --series-1: #338ced;
     --series-2: #eb6263;
     --seq-500: #338ced;
     --seq-250: #1b64be;
-    /* Inverted on dark: dark ink on light indigo is 9.7:1, and the shape clears
-       3:1 against the dark surface. */
-    --accent-solid: #a5b4fc;
-    --accent-on: #0b0e14;
-    --accent-tint: #282e40;
-    --accent-ink: #c7d2fe;
-    --brand-gradient: linear-gradient(90deg, #818cf8, #22d3ee 55%, #34d399);
+    /* Inverted on dark: graphite ink on teal is 10.6:1. */
+    --accent-solid: #5fd4c4;
+    --accent-on: #0f1113;
+    --accent-tint: #223536;
+    --accent-ink: #8fe6da;
     --status-good-ink: #53c556;
     --status-warning-ink: #fbc54a;
     --status-critical-ink: #f07a7b;
-    --status-good-tint: #1d3028;
-    --status-warning-tint: #342e1f;
-    --status-critical-tint: #32222a;
+    --status-good-tint: #20332b;
+    --status-warning-tint: #37301e;
+    --status-critical-tint: #362529;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-1: #141821;
-  --surface-2: #0b0e14;
-  --surface-3: #1d222d;
-  --text-primary: #e8ebf2;
-  --text-secondary: #a3abbb;
-  --border: rgba(170, 185, 215, 0.16);
-  --grid: #262c38;
-  --axis: #4a5262;
-  --focus: #a5b4fc;
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+  --surface-1: #181b1f;
+  --surface-2: #0f1113;
+  --surface-3: #22262b;
+  --text-primary: #ecebe6;
+  --text-secondary: #a5a49c;
+  --border: rgba(236, 235, 230, 0.1);
+  --control-border: #6b6f76; /* 3.4:1 on the card: form fields keep a visible edge (1.4.11) */
+  --grid: #2a2e33;
+  --axis: #50545a;
+  --focus: #5fd4c4;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
+  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
   --series-1: #338ced;
   --series-2: #eb6263;
   --seq-500: #338ced;
   --seq-250: #1b64be;
-  --accent-solid: #a5b4fc;
-  --accent-on: #0b0e14;
-  --accent-tint: #282e40;
-  --accent-ink: #c7d2fe;
-  --brand-gradient: linear-gradient(90deg, #818cf8, #22d3ee 55%, #34d399);
+  /* Inverted on dark: graphite ink on teal is 10.6:1. */
+  --accent-solid: #5fd4c4;
+  --accent-on: #0f1113;
+  --accent-tint: #223536;
+  --accent-ink: #8fe6da;
   --status-good-ink: #53c556;
   --status-warning-ink: #fbc54a;
   --status-critical-ink: #f07a7b;
-  --status-good-tint: #1d3028;
-  --status-warning-tint: #342e1f;
-  --status-critical-tint: #32222a;
+  --status-good-tint: #20332b;
+  --status-warning-tint: #37301e;
+  --status-critical-tint: #362529;
 }
 
 /*
@@ -197,14 +205,45 @@ body {
   color: var(--text-primary);
   font-family: var(--font-system);
   font-size: var(--fs);
-  /* Inter: open digits and a distinguishable l/I, which matter in ids and amounts. */
-  font-feature-settings: "cv05", "cv08", "ss03";
+  line-height: 1.5;
 }
 
-/* ---- Surfaces and controls ---------------------------------------------- */
+/* ---- Typography --------------------------------------------------------- */
 
+/* Display face for the page and section titles only; everything you read in
+   bulk stays in Plex Sans. */
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+h3,
+h4 {
+  line-height: 1.3;
+}
+/* Ids, times and amounts in tables: monospaced so columns line up and an id
+   is read character by character, not as a word. */
+td.tabular-nums,
+.mdk-mono {
+  font-family: var(--font-code);
+  font-size: 0.95em;
+  letter-spacing: -0.01em;
+}
+
+/* No global scroll-behavior: smooth. It also smooths the scroll that follows
+   keyboard focus, which lags every Tab and briefly leaves the focused control
+   off screen (the keyboard test caught it). Jumps that are meant to glide
+   (sidebar links, "Show" in the drawer) do it themselves in JS. */
+
+/* ---- Surfaces ----------------------------------------------------------- */
+
+/* Cards are separated by a surface shift and a soft shadow, not an outline.
+   The border stays (transparent) so forced-colors mode can still draw it. */
 .mdk-panel {
   box-shadow: var(--shadow-card);
+  border-color: transparent !important;
 }
 .mdk-raised {
   box-shadow: var(--shadow-raised);
@@ -213,49 +252,53 @@ body {
   background: var(--surface-2);
 }
 
-/* Thin brand line across the top of the console. Decorative only. */
+/* A single teal line across the top of the console that draws itself once per
+   new plan (keyed by plan id). Decorative. */
 .mdk-brandbar {
   height: 3px;
-  background: var(--brand-gradient);
-  background-size: 200% 100%;
+  background: var(--accent-solid);
+  transform-origin: left center;
 }
-/* Restarted on every new plan (keyed by plan id): the line sweeps once, so a
-   morph is visible even at the edge of the eye. */
 .mdk-brandbar[data-sweep] {
-  animation: mdk-sweep 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: mdk-draw var(--dur-slow) var(--ease-out);
 }
-@keyframes mdk-sweep {
+@keyframes mdk-draw {
   from {
-    background-position: 100% 0;
-    opacity: 0.4;
-  }
-  to {
-    background-position: 0 0;
-    opacity: 1;
+    transform: scaleX(0);
   }
 }
 
+/* ---- Controls ----------------------------------------------------------- */
+
 .mdk-btn {
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    box-shadow 150ms ease,
-    color 150ms ease;
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+/* Tactile press. */
+.mdk-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.mdk-btn:disabled {
+  cursor: not-allowed;
 }
 .mdk-btn:where(.mdk-btn-secondary, .mdk-btn-ghost, .mdk-btn-quiet, .mdk-btn-danger):hover:not(:disabled) {
   background: var(--surface-3);
 }
 .mdk-btn-primary {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .mdk-btn-primary:hover:not(:disabled) {
-  box-shadow: 0 0 0 4px var(--accent-tint), 0 1px 2px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0 0 4px var(--accent-tint), 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 .mdk-btn-good:hover:not(:disabled),
 .mdk-btn-bad:hover:not(:disabled) {
   border-color: currentColor !important;
 }
-/* A pressed toggle (Pin layout, Why not?) reads as on. */
+/* A pressed toggle or an open disclosure reads as on. */
 .mdk-btn-secondary[aria-pressed="true"],
 .mdk-btn-ghost[aria-pressed="true"],
 .mdk-btn-ghost[aria-expanded="true"] {
@@ -263,42 +306,73 @@ body {
   color: var(--accent-ink);
 }
 
-/* Two controls that belong together (Undo, Pin) share one outline. */
+/* "Rebuild interface" turns into a tick for a moment when the new layout has
+   landed, then back. The tick is aria-hidden; the live region says what changed. */
+.mdk-done {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: var(--accent-solid);
+  color: var(--accent-on);
+  font-weight: 600;
+  pointer-events: none;
+  opacity: 0;
+  animation: mdk-done 900ms var(--ease-out);
+}
+@keyframes mdk-done {
+  15%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Two controls that belong together (Undo, Pin) share one tray. */
 .mdk-segmented {
   display: inline-flex;
-  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface-1);
+  background: var(--surface-2);
   padding: 2px;
   gap: 2px;
 }
 
 /* The intent bar: the one control the whole product starts from. */
 .mdk-command {
-  background: var(--surface-1);
-  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border: 1px solid var(--control-border);
   border-radius: calc(var(--radius) + 4px);
-  box-shadow: var(--shadow-card);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 .mdk-command:focus-within {
   border-color: var(--accent-solid);
+  box-shadow: 0 0 0 4px var(--accent-tint);
 }
 .mdk-command input {
   background: transparent;
 }
-/* The input keeps the standard focus ring (the keyboard test and forced-colors
-   mode both rely on it); it just sits inside the bar's padding. */
 
-/* Table polish: quiet header band, row hover, open row marked by an accent bar. */
+/* Tables: quiet header band, hairline rows, row hover, open row marked by a teal bar. */
 .mdk-table thead th {
   background: var(--surface-2);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   font-size: 0.72em;
+  font-weight: 600;
 }
 .mdk-table tbody tr {
-  transition: background-color 120ms ease;
+  transition: background-color var(--dur-fast) var(--ease-out);
 }
 .mdk-table tbody tr:hover {
   background: var(--surface-2);
@@ -308,34 +382,82 @@ body {
   box-shadow: inset 3px 0 0 var(--accent-solid);
 }
 
-/* Logo mark: three tiles that rearrange on every new plan, the product's idea
-   in 22 pixels. Decorative; restarts because the element is keyed by plan id. */
+/* ---- Spatial motion ----------------------------------------------------- */
+
+/* A panel opened by a button grows out of that button: <Reveal> sets
+   transform-origin to the button's position. */
+.mdk-reveal {
+  animation: mdk-reveal var(--dur-mid) var(--ease-out);
+}
+@keyframes mdk-reveal {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+/* Where a jump lands (sidebar link, "Show" in the drawer), the panel pulses
+   once so the eye finds it. */
+.mdk-pulse {
+  animation: mdk-pulse 1200ms var(--ease-out);
+}
+@keyframes mdk-pulse {
+  0%,
+  35% {
+    box-shadow: 0 0 0 3px var(--accent-solid), var(--shadow-card);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent, var(--shadow-card);
+  }
+}
+
+/* Changing step within the same plan: panels come in one after another. */
+[data-enter="step"] [data-morph-host] {
+  animation: mdk-rise var(--dur-mid) var(--ease-out) both;
+}
+[data-enter="step"] [data-morph-host]:nth-child(2) {
+  animation-delay: 40ms;
+}
+[data-enter="step"] [data-morph-host]:nth-child(3) {
+  animation-delay: 80ms;
+}
+[data-enter="step"] [data-morph-host]:nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+@keyframes mdk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Logo mark: three tiles that rearrange once per new plan. Decorative. */
 .mdk-logo rect {
   transform-box: fill-box;
   transform-origin: center;
 }
 .mdk-logo[data-animate] rect:nth-child(1) {
-  animation: mdk-tile-a 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: mdk-tile-a var(--dur-slow) var(--ease-out);
 }
 .mdk-logo[data-animate] rect:nth-child(2) {
-  animation: mdk-tile-b 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: mdk-tile-b var(--dur-slow) var(--ease-out);
 }
 .mdk-logo[data-animate] rect:nth-child(3) {
-  animation: mdk-tile-c 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: mdk-tile-c var(--dur-slow) var(--ease-out);
 }
 @keyframes mdk-tile-a {
-  40% {
-    transform: translate(6px, 6px) scale(0.6);
+  from {
+    transform: translate(5px, 5px) scale(0.6);
   }
 }
 @keyframes mdk-tile-b {
-  40% {
-    transform: translate(-6px, 0) scale(1.2);
+  from {
+    transform: translate(-5px, 0) scale(1.2);
   }
 }
 @keyframes mdk-tile-c {
-  40% {
-    transform: translate(0, -6px) rotate(90deg);
+  from {
+    transform: translate(0, -5px) scaleY(0.5);
   }
 }
 
@@ -349,7 +471,7 @@ body {
   height: 4px;
   border-radius: 999px;
   background: var(--surface-3);
-  transition: background-color 250ms ease;
+  transition: background-color var(--dur-mid) var(--ease-out);
 }
 .mdk-progress > span[data-done] {
   background: var(--accent-solid);
@@ -363,16 +485,20 @@ body {
 }
 
 [data-motion="reduced"] *,
-[data-motion="reduced"] *::before {
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
   transition-duration: 0.01ms !important;
 }
+
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -427,27 +553,27 @@ body {
 /* Morph animation (View Transitions). Short, so a layout change reads as
    movement rather than delay. Skipped entirely under reduced motion. */
 ::view-transition-group(*) {
-  animation-duration: 380ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out);
 }
 /* A panel that arrives rises into place; one that leaves shrinks away. Panels
-   that stay simply glide from their old place to the new one (the group). */
+   that stay glide from their old place to the new one (the group above). */
 ::view-transition-new(*):only-child {
-  animation: mdk-vt-enter 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: mdk-vt-enter var(--dur-slow) var(--ease-out) both;
 }
 ::view-transition-old(*):only-child {
-  animation: mdk-vt-exit 180ms ease-in both;
+  animation: mdk-vt-exit var(--dur-fast) ease-in both;
 }
 @keyframes mdk-vt-enter {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(10px) scale(0.985);
   }
 }
 @keyframes mdk-vt-exit {
   to {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 }
 @media (prefers-reduced-motion: reduce) {

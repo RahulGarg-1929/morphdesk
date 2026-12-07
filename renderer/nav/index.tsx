@@ -4,6 +4,19 @@ import { useEffect, useRef } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { Button, cx } from "@/ui/primitives";
 import { getSpec } from "@/domains/payments-ops/registry";
+import { prefersReducedMotion, pulse } from "@/ui/motion";
+
+/** Glide to a panel heading, put focus there and pulse the panel once. */
+function jumpTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) return false;
+  if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  history.replaceState(null, "", `#${id}`);
+  pulse(target);
+  return true;
+}
 
 interface NavProps {
   plan: LayoutPlan;
@@ -21,6 +34,9 @@ export function Sidebar({ plan }: NavProps) {
             <li key={node.id}>
               <a
                 href={`#${node.id}-title`}
+                onClick={(e) => {
+                  if (jumpTo(`${node.id}-title`)) e.preventDefault();
+                }}
                 className="mdk-btn mdk-btn-ghost inline-flex items-center rounded-[var(--radius)] border px-3 font-medium"
                 style={{ minHeight: "var(--target)", fontSize: "var(--fs-small)", borderColor: "transparent", color: "var(--text-secondary)" }}
               >

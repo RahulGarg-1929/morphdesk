@@ -227,10 +227,10 @@ export function AlertsFeed({ density }: ComponentProps) {
               style={{
                 gap: "calc(var(--gap) / 2)",
                 padding: "calc(var(--pad) / 1.5)",
-                borderColor: "var(--border)",
+                borderColor: "transparent",
+                background: "var(--surface-2)",
                 // A critical alert gets a red edge; the badge still says "critical" in words.
                 boxShadow: a.severity === "critical" ? "inset 3px 0 0 var(--status-critical)" : undefined,
-                background: a.severity === "critical" ? "var(--surface-2)" : undefined,
               }}
             >
               {/* Two paragraphs with a real space after the badge: as sibling

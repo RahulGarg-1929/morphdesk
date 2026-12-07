@@ -18,6 +18,7 @@ import { WhyPanel } from "@/renderer/WhyPanel";
 import { Tour } from "./tour";
 import { Button, controlStyle } from "@/ui/primitives";
 import { LogoMark } from "@/ui/brand";
+import { Reveal, prefersReducedMotion, pulse } from "@/ui/motion";
 
 const SCENARIOS: { id: IntentPlan["intentId"]; text: string }[] = [
   { id: "investigate_failures", text: "Investigate today's failed transactions" },
@@ -50,6 +51,8 @@ export function Console() {
   const [intent, setIntent] = useState<IntentPlan>(() => matchIntent("Show me everything"));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
   const [showDrawer, setShowDrawer] = useState(false);
+  /** Counts explicit rebuilds; keys the tick on "Rebuild interface". */
+  const [rebuilt, setRebuilt] = useState(0);
   const planned = useRef<{ intent: IntentPlan; include: string[] } | null>(null);
   const context = useMemo<ContextSnapshot>(
     () => (Object.keys(overrides).length > 0 ? { ...device, overrides } : device),
@@ -107,8 +110,9 @@ export function Console() {
       const target = host?.querySelector<HTMLElement>("h2, h3, h4") ?? host;
       if (target) {
         if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-        target.focus();
-        target.scrollIntoView({ block: "nearest" });
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+        pulse(target);
         setFocusAfterMorph(null);
       } else if (frames++ < 20) {
         requestAnimationFrame(tryFocus);
@@ -147,6 +151,7 @@ export function Console() {
     setInclude([]);
     setIntent(resolved);
     setFocusStageFor(resolved.intentId);
+    setRebuilt((n) => n + 1);
   };
 
   const chooseIntent = (id: IntentPlan["intentId"], label: string) => {
@@ -248,6 +253,11 @@ export function Console() {
               />
               <Button type="submit" variant="primary">
                 Rebuild interface
+                {rebuilt > 0 ? (
+                  <span key={rebuilt} className="mdk-done" aria-hidden="true">
+                    ✓
+                  </span>
+                ) : null}
               </Button>
             </div>
           </form>
@@ -313,6 +323,7 @@ export function Console() {
           ) : null}
 
           {showTour ? (
+            <Reveal fromSelector='[aria-controls="tour-panel"]'>
             <Tour
               onInvestigate={() => chooseIntent("investigate_failures", "Investigate today's failed transactions")}
               // Not opening the Simulate panel keeps the suggestion banner the
@@ -333,13 +344,17 @@ export function Console() {
                 requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-controls="tour-panel"]')?.focus());
               }}
             />
+            </Reveal>
           ) : null}
 
           {showWhy ? (
+            <Reveal fromSelector='[aria-controls="why-panel"]'>
             <WhyPanel plan={plan} previous={history[0] ?? null} titleOf={(id) => getSpec(id)?.title ?? id} />
+            </Reveal>
           ) : null}
 
           {showSimulate ? (
+            <Reveal fromSelector='[aria-controls="simulate-panel"]'>
             <SimulatePanel
               device={device}
               overrides={overrides}
@@ -348,6 +363,7 @@ export function Console() {
               pinned={pinned}
               onResetSuggestions={resetSuggestions}
             />
+            </Reveal>
           ) : null}
 
           {proposal ? (
@@ -387,7 +403,7 @@ export function Console() {
               </Button>
             </div>
             {showDrawer ? (
-              <ul className="mt-2 flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
+              <ul className="mdk-reveal mt-2 flex flex-col origin-top-right" style={{ gap: "calc(var(--gap) / 2)" }}>
                 {plan.drawer.map((id) => {
                   const title = getSpec(id)?.title ?? id;
                   return (

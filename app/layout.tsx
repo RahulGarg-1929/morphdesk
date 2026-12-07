@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
+// Google Fonts, bundled with the app (no request to a font server at runtime):
+// Bricolage Grotesque for display, IBM Plex Sans for UI, IBM Plex Mono for ids and figures.
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 import { THEME_SCRIPT } from "@/ui/theme";
 import { LiveRegion } from "@/renderer/LiveRegion";
