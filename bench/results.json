@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-04T21:02:21.624Z",
-  "commit": "de51d54",
+  "generatedAt": "2026-12-07T12:13:57.609Z",
+  "commit": "ee5b21e",
   "task": "Retry one failed transaction",
   "disclaimer": "Simulated proxy metrics from a scripted Chromium session. Not a user study.",
   "profiles": [
@@ -43,7 +43,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1376,
+      "actionTopPx": 1383,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -64,7 +64,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 427,
+      "actionTopPx": 526,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -83,7 +83,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1376,
+      "actionTopPx": 1383,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -104,7 +104,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 309,
+      "actionTopPx": 332,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -123,7 +123,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3141,
+      "actionTopPx": 3156,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -131,11 +131,11 @@
       "profile": "phone",
       "variant": "morphdesk",
       "mode": "keyboard",
-      "tabs": 18,
+      "tabs": 17,
       "activations": 7,
       "completed": true,
       "trail": [
-        "open common tasks (10)",
+        "open common tasks (9)",
         "state the intent (1)",
         "select a failed transaction (3)",
         "Next (3)",
@@ -147,7 +147,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 846,
+      "actionTopPx": 942,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -166,7 +166,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3141,
+      "actionTopPx": 3156,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -190,7 +190,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 846,
+      "actionTopPx": 942,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -209,7 +209,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3463,
+      "actionTopPx": 3599,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -233,7 +233,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1049,
+      "actionTopPx": 1179,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -252,7 +252,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3463,
+      "actionTopPx": 3599,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -276,7 +276,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 598,
+      "actionTopPx": 665,
       "axeViolations": 0,
       "axeRules": []
     }
