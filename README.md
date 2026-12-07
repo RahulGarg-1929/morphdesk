@@ -92,7 +92,9 @@ flowchart LR
 | `lib/diff/` | Tree diff between two plans |
 | `lib/intent/` | Deterministic text → intent matcher (asks instead of guessing below a confidence floor) |
 | `renderer/` | Shell (skip link, landmarks, live region), 4 archetypes, 4 nav patterns, banner, why and simulate panels |
+| `lib/domain.ts` | What a domain hands the planner and console: registry, intents, components, data |
 | `domains/payments-ops/` | Registry of 16 components, intents, seeded synthetic data and API |
+| `domains/claims-intake/` | Second domain at `/claims`: 8 components, 2 tasks, seeded synthetic claims, on the same planner and console |
 | `bench/` | Benchmark harness and results |
 | `tests/` | Unit, invariants and fuzz (Vitest); real-browser axe, reflow and keyboard walkthrough (Playwright) |
 
@@ -117,10 +119,10 @@ Shown as baseline → MorphDesk; bold marks the better value. **The baseline win
 
 ### Tests
 
-`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **152 unit and invariant tests** (including the fuzz), a production build, then against a fresh server:
-- **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus `/bench` and `/baseline`;
-- **reflow** at 320 px on four pages (no page-level horizontal scroll);
-- a **keyboard walkthrough** of 7 layouts that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **192 unit and invariant tests** (including a 2,500-plan fuzz for each domain), a production build, then against a fresh server:
+- **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus 5 states of the claims console, `/bench` and `/baseline`;
+- **reflow** at 320 px on five pages (no page-level horizontal scroll);
+- a **keyboard walkthrough** of 10 layouts (7 payments, 3 claims) that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
 - **screen-reader regression checks** read from Chrome's own accessibility tree (the tree screen readers consume): the announcement region is one node that survives every morph and is updated after the morph and the focus move; on every step of every task, the panels, `/bench` and `/baseline`, no two pieces of text run together ("Transactions5001 pending"); row actions and filters are named once and correctly. These check what a screen reader is given, not what it says.
 
 Real defects these tools found and that are fixed, each described in [AGENTS.md](AGENTS.md): a plan ordering bug found by fuzzing (438 of 2,500 plans), a table component that gave every page a horizontal scrollbar at 320 px, a sticky bottom bar that hid the focused element, buttons whose visible label did not match their accessible name, a selected state that disappeared in Windows high contrast, dark-mode contrast of 3.43:1, duplicate landmarks, and a morph that stole keyboard focus on load.
@@ -142,12 +144,12 @@ npm run verify -- quick   # typecheck + lint + unit tests (≈20 s)
 npm run bench          # rebuilds bench/results.json
 ```
 
-No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comparison dashboard, `/gallery` every component at every density.
+No API keys are needed. Pages: `/` console, `/claims` the same console on a second domain (claims intake), `/bench` benchmark, `/baseline` comparison dashboard, `/gallery` every component at every density.
 
 ## Scalability and feasibility
 
 - The planner is a pure function of (intent, context, registry). It needs no server and no model; its output is cacheable by input hash and identical inputs give an identical plan id.
-- A domain is a folder: registry, intents, components. The planner, contract, controller and renderer contain nothing specific to payments.
+- A domain is a folder that exports one `Domain` object (`lib/domain.ts`): registry, intents, components, data. `/claims` is the proof: claims intake (insurance claims triage) runs on the planner, Morph Contract, morph controller, console and renderer used by payments, and adding it needed no change to the planner's rules or the contract. What did change, once, to make that possible: intent ids moved from a shared list into each domain, and the planner, matcher and console take the domain as an argument (payments-ops stays the default). One convention remains: at the highest load level the planner keeps only the global component with id `global-search`, so the claims search uses that id. The claims fuzz: 2,500 random plans, 0 contract violations.
 - `LayoutPlan` is plain JSON and renderer-agnostic. Another renderer (voice, native, a headset) could consume the same plan. This is a design property; only the web renderer is built.
 - Works without any LLM. Intent is resolved by a deterministic matcher that asks for clarification instead of guessing.
 
@@ -155,7 +157,7 @@ No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comp
 
 - **AI at runtime:** none. No model is called; intent matching and layout planning are deterministic code. (An optional LLM intent path is designed but not built.)
 - **AI during development:** Claude (Anthropic) was used as a coding assistant, in claude.ai chat for planning and early scaffolding and in Claude Code for implementation and testing. The owner reviewed the work and can explain every module.
-- **Data:** fully synthetic, from a seeded generator (`domains/payments-ops/data/seed.ts`). Gateway names, BINs and incidents are invented.
+- **Data:** fully synthetic, from seeded generators (`domains/payments-ops/data/seed.ts`, `domains/claims-intake/data.ts`). Gateway names, BINs, incidents, claims and policy numbers are invented; no person is named.
 - **Libraries:** Next.js 16, React 19, Tailwind CSS 4, zod 4, zustand 5; for testing Vitest, Playwright and axe-core; ESLint and TypeScript. Hosting: Vercel. Fonts: system font stack.
 
 ## Limitations
@@ -164,5 +166,5 @@ No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comp
 - Behaviour detectors (rage clicks, mis-taps, dwell, backtracking) are not wired to the live page yet; the planner supports those signals and the fuzz exercises them.
 - Browser zoom detection is best-effort; the Simulate panel exists partly because of this.
 - The benchmark is a scripted proxy, and on clicks and taps the conventional dashboard does better.
-- One domain only (payments operations). Synthetic data; the "most recent 500 transactions" window is labelled as such.
+- Two domains. Payments operations is the full product; claims intake is deliberately small (two tasks) and exists to show the planner is not tied to one domain. Its risk signals are four fixed rules, not fraud detection, and its decisions are simulated: nothing is paid or sent. The benchmark covers payments only. Synthetic data; the "most recent 500 transactions" window is labelled as such.
 - No screen-reader testing yet (see above).

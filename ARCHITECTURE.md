@@ -38,8 +38,11 @@ flowchart LR
 type Density = 'compact' | 'comfortable' | 'spacious';
 type Archetype = 'dashboard' | 'split-detail' | 'focus-flow' | 'linear-compact';
 type NavPattern = 'sidebar' | 'top-tabs' | 'stepper' | 'bottom-bar';
-type IntentId = 'monitor_overview' | 'investigate_failures' | 'reconcile_settlement'
-              | 'handle_dispute' | 'triage_alerts';
+type IntentId = string;           // snake_case; each domain declares its own ids (domains/<name>/intents.ts).
+                                // payments-ops: monitor_overview | investigate_failures | reconcile_settlement
+                                //               | handle_dispute | triage_alerts. claims-intake: claims_overview | triage_claim.
+                                // Outside input (an LLM, a URL) must parse with intentPlanSchemaFor(domainIds),
+                                // which rejects ids the domain does not define.
 
 interface ComponentSpec {
   id: string;                    // kebab-case, stable; also used as data-morph-key
@@ -184,7 +187,7 @@ Playwright + @axe-core/playwright. Scenarios × profiles, each run on **baseline
 Metrics (proxy, deterministic, reproducible): Tab presses to reach and activate the action (keyboard-only) · clicks/taps · smallest interactive target (px) · interactive elements visible per screen at decision points · horizontal scroll at 320 CSS px / 200–300% zoom · axe violations. Output `bench/results.json`, rendered at `/bench`. Label clearly: simulated proxy metrics, not a user study.
 
 ## 14. Scalability story (state honestly)
-Stateless route handlers; planner is a pure function (runs on server, edge or worker) and its output is cacheable by input hash; per-tenant registry/config JSON; a new domain = a new `domains/<name>/{registry,intents,components}` folder (stretch S1 proves this with `claims-intake`); `LayoutPlan` is JSON and renderer-agnostic, so other renderers (voice, AR/VR, native) could consume it later — a design property, not built.
+Stateless route handlers; planner is a pure function (runs on server, edge or worker) and its output is cacheable by input hash; per-tenant registry/config JSON; a new domain = a new `domains/<name>/` folder exporting one `Domain` (`lib/domain.ts`: registry, intents, components, data hook), passed to `buildPlan({ registry, intents })`, `matchIntent(text, intents)` and `<Console domain>`; payments-ops is the default everywhere. Built: `domains/claims-intake` at `/claims` (S1), with its own 2,500-plan fuzz. Convention to know: at cognitive level 2 the planner keeps only the global with id `global-search`. Navigation between consoles is a full page load on purpose: Next's Activity keeps a left page in the DOM, and two consoles share one morph store and element ids; `LayoutPlan` is JSON and renderer-agnostic, so other renderers (voice, AR/VR, native) could consume it later — a design property, not built.
 
 ## 15. Failure modes
 | Failure | Mitigation |

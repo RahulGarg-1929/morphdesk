@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { PAYMENTS_INTENT_IDS } from "@/domains/payments-ops/intents";
 import {
   ComponentSpecSchema,
   ContextSnapshotSchema,
   IntentPlanSchema,
   LayoutPlanSchema,
+  intentPlanSchemaFor,
   type LayoutPlan,
 } from "@/lib/schema";
 
@@ -70,10 +72,11 @@ describe("ComponentSpecSchema", () => {
   it("accepts a valid spec", () => {
     expect(ComponentSpecSchema.safeParse(spec).success).toBe(true);
   });
-  it("rejects non-kebab ids, bad cost and unknown intents", () => {
+  it("rejects non-kebab ids, bad cost and malformed intent ids", () => {
     expect(ComponentSpecSchema.safeParse({ ...spec, id: "FailedTx" }).success).toBe(false);
     expect(ComponentSpecSchema.safeParse({ ...spec, cost: 9 }).success).toBe(false);
-    expect(ComponentSpecSchema.safeParse({ ...spec, requiredFor: ["nope"] }).success).toBe(false);
+    expect(ComponentSpecSchema.safeParse({ ...spec, requiredFor: ["Not-An-Id"] }).success).toBe(false);
+    // Unknown-but-well-formed intents are caught per domain: tests/unit/registry.test.ts.
   });
 });
 
@@ -92,9 +95,13 @@ describe("ContextSnapshotSchema", () => {
 
 describe("IntentPlanSchema", () => {
   it("accepts valid and rejects unknown intent ids (LLM output safety)", () => {
-    expect(IntentPlanSchema.safeParse(intent).success).toBe(true);
-    expect(IntentPlanSchema.safeParse({ ...intent, intentId: "delete_everything" }).success).toBe(false);
-    expect(IntentPlanSchema.safeParse({ ...intent, confidence: 1.4 }).success).toBe(false);
+    const forPayments = intentPlanSchemaFor(PAYMENTS_INTENT_IDS);
+    expect(forPayments.safeParse(intent).success).toBe(true);
+    expect(forPayments.safeParse({ ...intent, intentId: "delete_everything" }).success).toBe(false);
+    expect(forPayments.safeParse({ ...intent, clarify: ["delete_everything"] }).success).toBe(false);
+    expect(forPayments.safeParse({ ...intent, confidence: 1.4 }).success).toBe(false);
+    // The shared schema only checks the shape; ids are owned by each domain.
+    expect(IntentPlanSchema.safeParse({ ...intent, intentId: "Drop Table" }).success).toBe(false);
   });
 });
 
