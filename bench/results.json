@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-07T12:13:57.609Z",
-  "commit": "ee5b21e",
+  "generatedAt": "2026-12-07T12:31:23.652Z",
+  "commit": "703279e",
   "task": "Retry one failed transaction",
   "disclaimer": "Simulated proxy metrics from a scripted Chromium session. Not a user study.",
   "profiles": [
@@ -43,7 +43,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1383,
+      "actionTopPx": 1340,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -64,7 +64,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 526,
+      "actionTopPx": 518,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -83,7 +83,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1383,
+      "actionTopPx": 1340,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -104,7 +104,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 332,
+      "actionTopPx": 327,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -123,7 +123,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3156,
+      "actionTopPx": 3053,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -147,7 +147,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 942,
+      "actionTopPx": 935,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -166,7 +166,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3156,
+      "actionTopPx": 3053,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -190,7 +190,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 942,
+      "actionTopPx": 935,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -209,7 +209,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3599,
+      "actionTopPx": 3400,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -233,7 +233,7 @@
       "smallestTargetPx": 48,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 1179,
+      "actionTopPx": 1172,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -252,7 +252,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 3599,
+      "actionTopPx": 3400,
       "axeViolations": 0,
       "axeRules": []
     },
@@ -276,7 +276,7 @@
       "smallestTargetPx": 32,
       "targetsUnder24": 0,
       "horizontalOverflowPx": 0,
-      "actionTopPx": 665,
+      "actionTopPx": 659,
       "axeViolations": 0,
       "axeRules": []
     }
