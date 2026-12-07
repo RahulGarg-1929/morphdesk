@@ -1,14 +1,14 @@
 "use client";
 
 import type { ComponentRef } from "@/lib/schema";
-import { COMPONENTS } from "@/domains/payments-ops/registry";
+import { useRendererDomain } from "./DomainContext";
 
 /**
  * Renders one planned component. The planner decides density and emphasis;
  * the component itself never inspects the viewport.
  */
 export function ComponentHost({ node, preferTables }: { node: ComponentRef; preferTables: boolean }) {
-  const Component = COMPONENTS[node.id];
+  const Component = useRendererDomain().components[node.id];
   if (!Component) return null;
   return (
     <div

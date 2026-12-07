@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { flushSync } from "react-dom";
-import type { LayoutPlan } from "@/lib/schema";
+import type { ComponentSpec, LayoutPlan } from "@/lib/schema";
 import { checkContract, safePlan, type Check, type ContractResult } from "@/lib/planner/validate";
 import {
   dismiss,
@@ -15,15 +15,24 @@ import {
   type InferredCause,
   type ProposalSummary,
 } from "./proposals";
+import { emptyMemory, loadMemory, remember, saveMemory, stanceOf, type PrefMemory } from "@/lib/prefs/memory";
 
 /** A change nobody asked for, waiting for consent ("proposed"), or just accepted ("applied"). */
 export interface Proposal extends ProposalSummary {
   plan: LayoutPlan;
   cause: InferredCause;
   status: "proposed" | "applied";
+  /** The viewer accepted this kind of suggestion for this task before (preference memory). */
+  chosenBefore: boolean;
 }
 
 export interface MorphState {
+  /**
+   * The domain whose plans this store holds, and its registry, which the
+   * Morph Contract checks every plan against. Undefined = payments-ops.
+   */
+  domainId: string | undefined;
+  registry: ComponentSpec[] | undefined;
   plan: LayoutPlan | null;
   contract: ContractResult | null;
   activeStage: number;
@@ -35,6 +44,10 @@ export interface MorphState {
   announceSeq: number;
   proposal: Proposal | null;
   hysteresis: Hysteresis;
+  /** Accepted / declined suggestions per task, kept in this browser only. */
+  memory: PrefMemory;
+  /** Reads the memory from localStorage. Called once on mount (not during SSR). */
+  loadMemory: () => void;
   /**
    * `extra` is merged into the same update. With a View Transition the update
    * runs a frame later, so anything that must change together with the plan
@@ -46,10 +59,17 @@ export interface MorphState {
   accept: () => void;
   decline: (now?: number) => void;
   closeBanner: () => void;
+  /** Turns suggestions back on: clears the session cooldowns and the remembered choices. */
   resetSuggestions: () => void;
   undo: (now?: number) => void;
   setStage: (index: number) => void;
   setPinned: (pinned: boolean) => void;
+  /**
+   * Switch to another domain's console. Plans, history and suggestions belong
+   * to one domain (an undo must never bring back another domain's layout), so
+   * they are cleared when the domain changes. Same domain: a no-op.
+   */
+  enterDomain: (domainId: string, registry: ComponentSpec[]) => void;
 }
 
 const shapeOf = (plan: LayoutPlan) => {
@@ -157,6 +177,8 @@ function morphTo(next: LayoutPlan, update: () => void, focusKey: string | null |
 }
 
 export const useMorph = create<MorphState>((set, get) => ({
+  domainId: undefined,
+  registry: undefined,
   plan: null,
   contract: null,
   activeStage: 0,
@@ -166,13 +188,16 @@ export const useMorph = create<MorphState>((set, get) => ({
   announceSeq: 0,
   proposal: null,
   hysteresis: freshHysteresis(),
+  memory: emptyMemory(),
+
+  loadMemory: () => set({ memory: loadMemory() }),
 
   apply: (candidate, cause, extra) => {
     const state = get();
     if (state.pinned && cause !== "explicit") return;
     const previous = state.plan;
     // A plan that breaks the contract never reaches the screen.
-    const { plan, contract, usedFallback } = safePlan(candidate, previous);
+    const { plan, contract, usedFallback } = safePlan(candidate, previous, state.registry);
     if (usedFallback) {
       // The viewer asked for something and it was refused: say so rather than
       // appearing to ignore them.
@@ -225,13 +250,16 @@ export const useMorph = create<MorphState>((set, get) => ({
     }
     // Something would move: ask first, unless asking is paused or pinned.
     if (!gate(state.hysteresis, cause, state.pinned, now).open) return set({ proposal: null });
+    // Turned down for this task before (in an earlier visit too): stay quiet.
+    const stance = stanceOf(state.memory, candidate.inputs.intent.intentId, cause);
+    if (stance === "muted") return set({ proposal: null });
     // A plan that would fail the contract is never even suggested.
-    if (!checkContract(candidate).ok) return set({ proposal: null });
+    if (!checkContract(candidate, state.registry).ok) return set({ proposal: null });
     const summary = summarize(current, candidate);
     // Announce only a new suggestion, not every resize event that repeats it.
     const isNew = state.proposal?.plan.id !== candidate.id;
     set({
-      proposal: { ...summary, plan: candidate, cause, status: "proposed" },
+      proposal: { ...summary, plan: candidate, cause, status: "proposed", chosenBefore: stance === "welcomed" },
       lastAnnouncement: isNew ? `${summary.headline} Nothing changes unless you choose Switch layout.` : state.lastAnnouncement,
       announceSeq: isNew ? state.announceSeq + 1 : state.announceSeq,
     });
@@ -240,8 +268,10 @@ export const useMorph = create<MorphState>((set, get) => ({
   accept: () => {
     const proposal = get().proposal;
     if (!proposal || proposal.status !== "proposed") return;
+    const memory = remember(get().memory, proposal.plan.inputs.intent.intentId, proposal.cause, "accepted");
+    saveMemory(memory);
     // Accepting is consent, so it applies like an explicit request.
-    get().apply(proposal.plan, "explicit", { proposal: { ...proposal, status: "applied" } });
+    get().apply(proposal.plan, "explicit", { proposal: { ...proposal, status: "applied" }, memory });
   },
 
   decline: (now = Date.now()) => {
@@ -249,9 +279,12 @@ export const useMorph = create<MorphState>((set, get) => ({
     if (!proposal) return;
     const hysteresis = dismiss(get().hysteresis, proposal.cause, now);
     const after = gate(hysteresis, proposal.cause, false, now);
+    const memory = remember(get().memory, proposal.plan.inputs.intent.intentId, proposal.cause, "declined");
+    saveMemory(memory);
     set({
       proposal: null,
       hysteresis,
+      memory,
       lastAnnouncement:
         !after.open && after.why === "stopped"
           ? "Kept the current layout. No more suggestions of this kind this session."
@@ -261,19 +294,26 @@ export const useMorph = create<MorphState>((set, get) => ({
   },
 
   closeBanner: () => set({ proposal: null }),
-  resetSuggestions: () => set({ hysteresis: freshHysteresis() }),
+  resetSuggestions: () => {
+    saveMemory(emptyMemory());
+    set({ hysteresis: freshHysteresis(), memory: emptyMemory() });
+  },
 
   undo: (now = Date.now()) => {
     const [previous, ...rest] = get().history;
     if (!previous) return;
     // Undoing an accepted suggestion counts as a "no" to it.
     const accepted = get().proposal;
-    if (accepted?.status === "applied") set({ hysteresis: dismiss(get().hysteresis, accepted.cause, now) });
+    if (accepted?.status === "applied") {
+      const memory = remember(get().memory, accepted.plan.inputs.intent.intentId, accepted.cause, "undone");
+      saveMemory(memory);
+      set({ hysteresis: dismiss(get().hysteresis, accepted.cause, now), memory });
+    }
     const focusKey = captureFocusKey();
     morphTo(previous, () => set({
       proposal: null,
       plan: previous,
-      contract: checkContract(previous),
+      contract: checkContract(previous, get().registry),
       history: rest,
       activeStage: 0,
       lastAnnouncement: "Previous layout restored.",
@@ -284,6 +324,23 @@ export const useMorph = create<MorphState>((set, get) => ({
   setStage: (index) => set({ activeStage: index }),
   // Pinning withdraws any pending suggestion: pinned means nothing moves.
   setPinned: (pinned) => set(pinned ? { pinned, proposal: null } : { pinned }),
+
+  enterDomain: (domainId, registry) => {
+    const state = get();
+    if (state.domainId === domainId) return;
+    // The very first console to mount just records its domain: nothing to clear.
+    if (state.domainId === undefined && state.plan === null) return set({ domainId, registry });
+    set({
+      domainId,
+      registry,
+      plan: null,
+      contract: null,
+      activeStage: 0,
+      history: [],
+      proposal: null,
+      hysteresis: freshHysteresis(),
+    });
+  },
 }));
 
 /**
@@ -291,13 +348,13 @@ export const useMorph = create<MorphState>((set, get) => ({
  * exactly. It is reported only when there is something to undo, so the badge
  * never counts a rule that did not run.
  */
-export function undoCheck(state: Pick<MorphState, "history" | "plan">): Check | null {
+export function undoCheck(state: Pick<MorphState, "history" | "plan"> & { registry?: ComponentSpec[] }): Check | null {
   const previous = state.history[0];
   if (!previous || !state.plan) return null;
   return {
     id: "I10",
     title: "Undo restores exactly",
-    ok: previous.id !== state.plan.id && checkContract(previous).ok,
+    ok: previous.id !== state.plan.id && checkContract(previous, state.registry).ok,
     detail: `previous plan ${previous.id} is intact and valid`,
   };
 }

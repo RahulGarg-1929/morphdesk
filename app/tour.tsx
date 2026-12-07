@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/ui/primitives";
+import type { TourDeviceStep } from "@/lib/morph/tourDevice";
 
 /**
  * The 60-second path for someone seeing MorphDesk for the first time (a judge,
@@ -10,12 +11,15 @@ import { Button } from "@/ui/primitives";
  * and says what to look for.
  */
 export function Tour({
+  device,
   onInvestigate,
   onPhone,
   onWhy,
   onStartOver,
   onClose,
 }: {
+  /** Which device to simulate in step 2; see lib/morph/tourDevice.ts. */
+  device: TourDeviceStep;
   onInvestigate: () => void;
   onPhone: () => void;
   onWhy: () => void;
@@ -48,7 +52,13 @@ export function Tour({
           The dashboard is rebuilt as a four-step investigation: failed transactions, root cause, related events, resolution. The badge
           shows the new layout passed its safety checks before it was drawn.
         </Step>
-        <Step n={2} action={<Button onClick={onPhone}>Simulate a phone</Button>}>
+        <Step n={2} action={<Button onClick={onPhone}>{device.label}</Button>}>
+          {device.kind === "wide" ? (
+            <>
+              You are on a phone, so the page already opened in its phone layout. This simulates a wide screen instead, with your
+              touch targets kept large.{" "}
+            </>
+          ) : null}
           Nothing moves under you. A suggestion appears just below with the planner&apos;s reasons; choose <strong>Switch layout</strong>{" "}
           to accept it. The <strong>Simulating device</strong> button at the top shows and resets what is simulated.
         </Step>

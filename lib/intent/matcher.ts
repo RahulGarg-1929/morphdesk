@@ -1,5 +1,6 @@
-import { IntentIdSchema, type IntentPlan } from "@/lib/schema";
-import { INTENTS, type IntentDef } from "@/domains/payments-ops/intents";
+import { IntentIdSchema, type IntentId, type IntentPlan } from "@/lib/schema";
+import { DEFAULT_INTENT, INTENTS } from "@/domains/payments-ops/intents";
+import type { IntentDef } from "@/lib/domain";
 
 /** Below this, the matcher asks instead of guessing. */
 export const CONFIDENCE_FLOOR = 0.35;
@@ -55,10 +56,14 @@ function readSlots(raw: string): IntentPlan["slots"] {
  * this is the default path, and the LLM in T11 is an optional enhancement
  * that must agree with this schema or be discarded.
  */
-export function matchIntent(text: string): IntentPlan {
+export function matchIntent(
+  text: string,
+  intents: IntentDef[] = INTENTS,
+  fallback: IntentId = DEFAULT_INTENT,
+): IntentPlan {
   const raw = text.toLowerCase().trim();
   const tokens = tokenize(raw);
-  const scored = INTENTS.map((def) => ({ def, score: scoreIntent(def, tokens, raw) }))
+  const scored = intents.map((def) => ({ def, score: scoreIntent(def, tokens, raw) }))
     .sort((a, b) => b.score - a.score || a.def.id.localeCompare(b.def.id));
 
   const best = scored[0];
@@ -67,7 +72,7 @@ export function matchIntent(text: string): IntentPlan {
 
   if (best.score === 0 || confidence < CONFIDENCE_FLOOR) {
     return {
-      intentId: best.score === 0 ? "monitor_overview" : best.def.id,
+      intentId: best.score === 0 ? fallback : best.def.id,
       confidence: Number(confidence.toFixed(3)),
       slots: readSlots(raw),
       source: "matcher",

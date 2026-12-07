@@ -1,0 +1,81 @@
+{
+  "id": "9ddca8bd",
+  "intent": "handle_dispute",
+  "archetype": "split-detail",
+  "nav": "top-tabs",
+  "density": "comfortable",
+  "stages": [
+    {
+      "title": "Open disputes",
+      "components": [
+        "disputes-queue (primary)"
+      ]
+    },
+    {
+      "title": "Evidence",
+      "components": [
+        "failed-tx-table (primary)",
+        "dispute-evidence (normal)"
+      ]
+    },
+    {
+      "title": "Resolution",
+      "components": [
+        "resolution-actions (primary)"
+      ]
+    }
+  ],
+  "globals": [
+    "global-search",
+    "quick-export",
+    "action-log"
+  ],
+  "drawer": [
+    "kpi-strip",
+    "volume-trend",
+    "failure-reasons",
+    "tx-detail",
+    "event-timeline",
+    "related-events",
+    "settlements-list",
+    "settlement-recon",
+    "alerts-feed"
+  ],
+  "a11y": {
+    "minTargetPx": 32,
+    "contrast": "normal",
+    "motion": "full",
+    "landmarks": [
+      "main",
+      "nav"
+    ],
+    "preferTables": false
+  },
+  "needs": {
+    "motor": 0,
+    "vision": 0,
+    "cognitive": 0
+  },
+  "contract": "10/10",
+  "reasons": [
+    "BUDGET plan",
+    "FLOW disputes-queue",
+    "FLOW dispute-evidence",
+    "FLOW resolution-actions",
+    "CLOSURE failed-tx-table",
+    "GLOBAL global-search",
+    "GLOBAL quick-export",
+    "GLOBAL action-log",
+    "DRAWER_RELEVANCE kpi-strip",
+    "DRAWER_RELEVANCE alerts-feed",
+    "DRAWER_RELEVANCE event-timeline",
+    "DRAWER_RELEVANCE failure-reasons",
+    "DRAWER_RELEVANCE volume-trend",
+    "DRAWER_RELEVANCE related-events",
+    "DRAWER_RELEVANCE settlement-recon",
+    "DRAWER_RELEVANCE settlements-list",
+    "DRAWER_RELEVANCE tx-detail",
+    "ARCH plan",
+    "DENSITY plan"
+  ]
+}
