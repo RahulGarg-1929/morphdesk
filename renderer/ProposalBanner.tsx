@@ -54,11 +54,14 @@ export function ProposalBanner({
         className="font-semibold"
         style={{ fontSize: "var(--fs)" }}
       >
-        {applied ? "Layout switched" : "Suggested change for this device"}
+        {applied ? "Layout switched" : proposal.cause === "behavior" ? "Suggested simpler layout" : "Suggested change for this device"}
       </h2>
       <p style={{ fontSize: "var(--fs-small)" }}>
         {applied ? "Now showing" : "Suggested layout"}: {proposal.shape}.
       </p>
+      {proposal.chosenBefore && !applied ? (
+        <p style={{ fontSize: "var(--fs-small)" }}>You switched to this for this task before. It still waits for you to choose.</p>
+      ) : null}
       <ul className="mt-1 list-disc pl-5" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
         {proposal.reasons.slice(0, 4).map((r) => (
           <li key={r.code + r.message}>{r.message}</li>

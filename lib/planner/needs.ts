@@ -50,11 +50,11 @@ export function deriveNeeds(raw: ContextSnapshot): FunctionalNeeds {
   let cognitive: 0 | 1 | 2 = 0;
   if (ctx.behavior.dwellMsOnStep > 45_000 || ctx.behavior.backtracks >= 2) {
     cognitive = 1;
-    say("COG_STRUGGLE", "cognitive", "Signs of difficulty, so fewer controls are shown per step.", `dwell=${Math.round(ctx.behavior.dwellMsOnStep / 1000)}s, backtracks=${ctx.behavior.backtracks}`);
+    say("COG_STRUGGLE", "cognitive", "Going back (to an earlier step, or with Undo) or pausing a long time suggests the task is hard to follow, so fewer controls are shown per step.", `dwell=${Math.round(ctx.behavior.dwellMsOnStep / 1000)}s, backtracks=${ctx.behavior.backtracks}`);
   }
   if (ctx.behavior.backtracks >= 4 || (ctx.behavior.dwellMsOnStep > 45_000 && ctx.behavior.rageClicks >= 1)) {
     cognitive = 2;
-    say("COG_STRUGGLE_STRONG", "cognitive", "Repeated difficulty, so the task becomes one decision per screen.", `backtracks=${ctx.behavior.backtracks}`);
+    say("COG_STRUGGLE_STRONG", "cognitive", "Repeated difficulty (going back many times, or a long pause with repeated clicks), so the task becomes one decision per screen.", `backtracks=${ctx.behavior.backtracks}`);
   }
 
   const narrow = effectiveWidth(ctx) < NARROW_PX;

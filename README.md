@@ -43,9 +43,11 @@ Most of these are situational as often as permanent: the same person is a keyboa
 | Touch input | Larger targets and spacing (WCAG 2.2 SC 2.5.5 / 2.5.8) |
 | Keyboard-only use (Tab with no pointer) | Larger targets and spacing |
 | Very high zoom or data saver | Charts render as data tables |
-| Repeated difficulty (struggle signals) | Fewer controls per step, then one decision per screen. Supported by the planner and fuzz-tested; the live detectors are not wired yet (see Limitations) |
+| Going back twice within 2 minutes (to an earlier step, or Undo) | A simpler layout is **suggested** (fewer controls per step; at 4, one decision per screen). Never applied without "Switch layout". Other struggle signals (rage clicks, mis-taps, dwell) are planner inputs only, not detected live (see Limitations) |
 
 Needs are functional (bigger targets, fewer decisions), inferred in the browser from how the page is being used, and never sent anywhere. Nobody is asked to declare a disability.
+
+**It remembers your answers, per task, in this browser only.** Turn a kind of suggestion down twice for a task and it is no longer offered for that task, on later visits too. Accept it and the banner says so next time, and the simpler layout is offered after one step back instead of two. It is still only offered: a "yes" last week is not consent today. The Simulate panel shows what is remembered and has "Forget my choices". Stored in `localStorage`, never sent anywhere.
 
 ## Why you can trust it
 
@@ -70,6 +72,8 @@ Needs are functional (bigger targets, fewer decisions), inferred in the browser 
 flowchart LR
   DEV["Device signals: width, zoom, pointer, keyboard use, contrast, motion, data saver"] --> NEEDS["deriveNeeds: functional needs + reasons"]
   SIM["Simulate panel overrides"] --> NEEDS
+  BACK["Going-back detector: earlier step or Undo"] --> NEEDS
+  MEM["Suggestion memory per task (localStorage)"] --> PROPOSE
   TXT["Typed intent or scenario button"] --> MATCH["Deterministic intent matcher"]
   ASK["Brought back from the drawer"] --> PLAN
   NEEDS --> PLAN["Constraint planner: pure function"]
@@ -90,6 +94,8 @@ flowchart LR
 | `lib/planner/` | `deriveNeeds`, the planner (`plan.ts`), the Morph Contract (`validate.ts`), content-hash ids |
 | `lib/morph/` | Morph controller: apply, offer/propose, accept, decline, undo, pin, hysteresis, focus, view transitions |
 | `lib/diff/` | Tree diff between two plans |
+| `lib/signals/` | Device context, and the going-back detector (`behavior.ts`) |
+| `lib/prefs/` | Per-task memory of accepted and declined suggestions (`localStorage`, validated on load) |
 | `lib/intent/` | Deterministic text → intent matcher (asks instead of guessing below a confidence floor) |
 | `renderer/` | Shell (skip link, landmarks, live region), 4 archetypes, 4 nav patterns, banner, why and simulate panels |
 | `lib/domain.ts` | What a domain hands the planner and console: registry, intents, components, data |
@@ -119,7 +125,7 @@ Shown as baseline → MorphDesk; bold marks the better value. **The baseline win
 
 ### Tests
 
-`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **212 unit, invariant and golden-plan tests** (including a 2,500-plan fuzz for each domain, and stored payments plans for the five tasks on desktop and phone, at 300% zoom, keyboard-only and under repeated backtracking, so a change that reshapes a key layout fails until its diff is reviewed), a production build, then against a fresh server:
+`npm run verify` is the project's definition of done. From a clean state it runs typecheck, lint, **225 unit, invariant and golden-plan tests** (including a 2,500-plan fuzz for each domain, and stored payments plans for the five tasks on desktop and phone, at 300% zoom, keyboard-only and under repeated backtracking, so a change that reshapes a key layout fails until its diff is reviewed), a production build, then against a fresh server:
 - **axe-core** on the component gallery (3 densities, raised contrast, dark) and 11 console states, including the suggestion banner, why panel, simulate panel and tour, plus 5 states of the claims console, `/bench` and `/baseline`;
 - **reflow** at 320 px on five pages (no page-level horizontal scroll);
 - a **keyboard walkthrough** of 10 layouts (7 payments, 3 claims) that tabs through the whole page and checks a visible focus ring, an accessible name, that focus is not hidden, and that focus cycles back (no trap);
@@ -131,7 +137,13 @@ Real defects these tools found and that are fixed, each described in [AGENTS.md]
 
 Tested automatically, every run, in Chromium: axe-core (WCAG 2.0–2.2 A/AA + best practice), 320 px reflow, keyboard-only traversal of every archetype at desktop, phone, 200% and 300% zoom widths and forced colours, target sizes (24/32/48 px per density), reduced motion (no animation runs).
 
-Not tested with a screen reader. The automated checks above do not substitute for that. Not tested on real devices other than desktop Chromium; phone layouts are tested by emulation.
+First tested with a screen reader by the owner: NVDA with Brave on Windows, on the live site, 5 Dec 2026. Confirmed working: skip link, landmarks, heading order, table headers, and the chart's text alternative. It found four defects, all fixed the same day with regression checks (above):
+1. The "layout changed" announcement was never spoken. The live region now lives once in the root layout and is updated after the morph and the focus move.
+2. Neighbouring text ran together, so headline numbers were read wrong ("Transactions5001 pending", "BIN 52489125 min ago"). Fixed in the KPI tiles and alerts, plus five more places the new check found.
+3. Row buttons were read as "Investigatetx_02158".
+4. The gateway filter's label was read twice.
+
+A first re-test on 5 Dec found the announcement spoken, but a re-asked task was announced as "0 panels added, 0 moved to the drawer" and read three times. Both were addressed (the announcement now waits for the morph to settle). A final re-test on 7 Dec, NVDA + Brave on the live site, through every step of the investigate task, found no problems: the announcement was spoken once, after focus moved to the new step heading. Not tested with VoiceOver, JAWS or TalkBack. Not tested on real devices other than desktop; phone layouts are tested by emulation.
 
 ## Run it
 
@@ -163,8 +175,9 @@ No API keys are needed. Pages: `/` console, `/claims` the same console on a seco
 ## Limitations
 
 - Needs are inferred with simple heuristics (pointer type, zoom estimate, Tab use, rapid repeated clicks). They are not validated with users or clinically.
-- Behaviour detectors (rage clicks, mis-taps, dwell, backtracking) are not wired to the live page yet; the planner supports those signals and the fuzz exercises them.
+- One behaviour detector is live: going back (to an earlier step, or Undo). Rage clicks, mis-taps and dwell are not detected on the live page; the planner supports them and the fuzz exercises them. The trigger (2 in 2 minutes) is a heuristic, not validated with users.
+- Suggestion memory changes only whether and how soon something is offered. It does not learn which panels you prefer; the planner's per-component preference input exists but nothing feeds it yet.
 - Browser zoom detection is best-effort; the Simulate panel exists partly because of this.
 - The benchmark is a scripted proxy, and on clicks and taps the conventional dashboard does better.
 - Two domains. Payments operations is the full product; claims intake is deliberately small (two tasks) and exists to show the planner is not tied to one domain. Its risk signals are four fixed rules, not fraud detection, and its decisions are simulated: nothing is paid or sent. The benchmark covers payments only. Synthetic data; the "most recent 500 transactions" window is labelled as such.
-- No screen-reader testing yet (see above).
+- Screen-reader testing is the owner's own NVDA + Brave passes, not sessions with screen-reader users (see above).

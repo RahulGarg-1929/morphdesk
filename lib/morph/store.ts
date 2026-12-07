@@ -15,12 +15,15 @@ import {
   type InferredCause,
   type ProposalSummary,
 } from "./proposals";
+import { emptyMemory, loadMemory, remember, saveMemory, stanceOf, type PrefMemory } from "@/lib/prefs/memory";
 
 /** A change nobody asked for, waiting for consent ("proposed"), or just accepted ("applied"). */
 export interface Proposal extends ProposalSummary {
   plan: LayoutPlan;
   cause: InferredCause;
   status: "proposed" | "applied";
+  /** The viewer accepted this kind of suggestion for this task before (preference memory). */
+  chosenBefore: boolean;
 }
 
 export interface MorphState {
@@ -41,6 +44,10 @@ export interface MorphState {
   announceSeq: number;
   proposal: Proposal | null;
   hysteresis: Hysteresis;
+  /** Accepted / declined suggestions per task, kept in this browser only. */
+  memory: PrefMemory;
+  /** Reads the memory from localStorage. Called once on mount (not during SSR). */
+  loadMemory: () => void;
   /**
    * `extra` is merged into the same update. With a View Transition the update
    * runs a frame later, so anything that must change together with the plan
@@ -52,6 +59,7 @@ export interface MorphState {
   accept: () => void;
   decline: (now?: number) => void;
   closeBanner: () => void;
+  /** Turns suggestions back on: clears the session cooldowns and the remembered choices. */
   resetSuggestions: () => void;
   undo: (now?: number) => void;
   setStage: (index: number) => void;
@@ -180,6 +188,9 @@ export const useMorph = create<MorphState>((set, get) => ({
   announceSeq: 0,
   proposal: null,
   hysteresis: freshHysteresis(),
+  memory: emptyMemory(),
+
+  loadMemory: () => set({ memory: loadMemory() }),
 
   apply: (candidate, cause, extra) => {
     const state = get();
@@ -239,13 +250,16 @@ export const useMorph = create<MorphState>((set, get) => ({
     }
     // Something would move: ask first, unless asking is paused or pinned.
     if (!gate(state.hysteresis, cause, state.pinned, now).open) return set({ proposal: null });
+    // Turned down for this task before (in an earlier visit too): stay quiet.
+    const stance = stanceOf(state.memory, candidate.inputs.intent.intentId, cause);
+    if (stance === "muted") return set({ proposal: null });
     // A plan that would fail the contract is never even suggested.
     if (!checkContract(candidate, state.registry).ok) return set({ proposal: null });
     const summary = summarize(current, candidate);
     // Announce only a new suggestion, not every resize event that repeats it.
     const isNew = state.proposal?.plan.id !== candidate.id;
     set({
-      proposal: { ...summary, plan: candidate, cause, status: "proposed" },
+      proposal: { ...summary, plan: candidate, cause, status: "proposed", chosenBefore: stance === "welcomed" },
       lastAnnouncement: isNew ? `${summary.headline} Nothing changes unless you choose Switch layout.` : state.lastAnnouncement,
       announceSeq: isNew ? state.announceSeq + 1 : state.announceSeq,
     });
@@ -254,8 +268,10 @@ export const useMorph = create<MorphState>((set, get) => ({
   accept: () => {
     const proposal = get().proposal;
     if (!proposal || proposal.status !== "proposed") return;
+    const memory = remember(get().memory, proposal.plan.inputs.intent.intentId, proposal.cause, "accepted");
+    saveMemory(memory);
     // Accepting is consent, so it applies like an explicit request.
-    get().apply(proposal.plan, "explicit", { proposal: { ...proposal, status: "applied" } });
+    get().apply(proposal.plan, "explicit", { proposal: { ...proposal, status: "applied" }, memory });
   },
 
   decline: (now = Date.now()) => {
@@ -263,9 +279,12 @@ export const useMorph = create<MorphState>((set, get) => ({
     if (!proposal) return;
     const hysteresis = dismiss(get().hysteresis, proposal.cause, now);
     const after = gate(hysteresis, proposal.cause, false, now);
+    const memory = remember(get().memory, proposal.plan.inputs.intent.intentId, proposal.cause, "declined");
+    saveMemory(memory);
     set({
       proposal: null,
       hysteresis,
+      memory,
       lastAnnouncement:
         !after.open && after.why === "stopped"
           ? "Kept the current layout. No more suggestions of this kind this session."
@@ -275,14 +294,21 @@ export const useMorph = create<MorphState>((set, get) => ({
   },
 
   closeBanner: () => set({ proposal: null }),
-  resetSuggestions: () => set({ hysteresis: freshHysteresis() }),
+  resetSuggestions: () => {
+    saveMemory(emptyMemory());
+    set({ hysteresis: freshHysteresis(), memory: emptyMemory() });
+  },
 
   undo: (now = Date.now()) => {
     const [previous, ...rest] = get().history;
     if (!previous) return;
     // Undoing an accepted suggestion counts as a "no" to it.
     const accepted = get().proposal;
-    if (accepted?.status === "applied") set({ hysteresis: dismiss(get().hysteresis, accepted.cause, now) });
+    if (accepted?.status === "applied") {
+      const memory = remember(get().memory, accepted.plan.inputs.intent.intentId, accepted.cause, "undone");
+      saveMemory(memory);
+      set({ hysteresis: dismiss(get().hysteresis, accepted.cause, now), memory });
+    }
     const focusKey = captureFocusKey();
     morphTo(previous, () => set({
       proposal: null,
