@@ -117,6 +117,59 @@ async function activate(page, locator, mode) {
   return 0;
 }
 
+/**
+ * What a screen reader user meets before the action, read from Chrome's own
+ * accessibility tree over CDP (the tree NVDA and JAWS consume), at the moment
+ * of acting, starting from the top of the page.
+ *
+ *  - readingStops: browse-mode lines before Retry, i.e. Down-arrow presses
+ *    when reading the page from the top. Lines are built exactly as in
+ *    tests/a11y/screen-reader.mjs (checked there against real NVDA captures):
+ *    text runs join until an element that is in the tree (paragraph, cell,
+ *    button…) starts a new one. Generic wrappers add nothing.
+ *  - headingsBefore: headings before Retry, i.e. H presses for a user who
+ *    skims by heading, which is how many screen-reader users read a page.
+ *
+ * MorphDesk is charged for its whole header and task controls: counting starts
+ * at the top of the page, not at the step heading where focus actually lands.
+ */
+async function measureScreenReaderPath(page, target) {
+  await target.first().evaluate((el) => el.setAttribute("data-bench-target", ""));
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("Accessibility.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+  const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: "[data-bench-target]" });
+  const { node } = await cdp.send("DOM.describeNode", { nodeId });
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  await cdp.detach();
+  await target.first().evaluate((el) => el.removeAttribute("data-bench-target"));
+
+  const byId = new Map(nodes.map((n) => [n.nodeId, n]));
+  const TARGET = "\u0000";
+  let headingsBefore = 0;
+  let reached = false;
+  const walk = (n) => {
+    if (!n || reached) return "";
+    if (n.backendDOMNodeId === node.backendNodeId) {
+      reached = true;
+      return `\n${TARGET}\n`;
+    }
+    const role = n.role?.value;
+    if (role === "StaticText") return n.ignored ? "" : (n.name?.value ?? "");
+    if (role === "InlineTextBox") return "";
+    // An image is read by its label alone (the chart's axis ticks are inside one).
+    if (role === "image") return n.ignored ? "" : `\n${n.name?.value ?? ""}\n`;
+    if (role === "heading" && !n.ignored) headingsBefore++;
+    const inner = (n.childIds ?? []).map((c) => walk(byId.get(c))).join("");
+    return !n.ignored && role !== "generic" && role !== "RootWebArea" ? `\n${inner}\n` : inner;
+  };
+  const text = walk(nodes.find((n) => !n.parentId));
+  if (!reached) throw new Error("Retry not found in the accessibility tree");
+  const lines = text.split("\n").map((s) => s.trim()).filter(Boolean);
+  return { readingStops: lines.indexOf(TARGET), headingsBefore };
+}
+
 async function measureDecisionPoint(page, target) {
   const dom = await page.evaluate((selector) => {
     const els = [...document.querySelectorAll(selector)].filter((el) => {
@@ -137,6 +190,7 @@ async function measureDecisionPoint(page, target) {
       horizontalOverflowPx: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
     };
   }, INTERACTIVE);
+  const sr = await measureScreenReaderPath(page, target);
   const box = await target.first().evaluate((el) => {
     const r = el.getBoundingClientRect();
     return { top: Math.round(r.top + window.scrollY) };
@@ -146,7 +200,7 @@ async function measureDecisionPoint(page, target) {
     // @ts-expect-error injected
     (await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } })).violations.filter((v) => v.impact !== "minor"),
   );
-  return { ...dom, actionTopPx: box.top, axeViolations: axe.length, axeRules: axe.map((v) => v.id) };
+  return { ...dom, ...sr, actionTopPx: box.top, axeViolations: axe.length, axeRules: axe.map((v) => v.id) };
 }
 
 async function runOne(browser, base, profile, variantId, mode) {
@@ -218,7 +272,7 @@ async function main() {
           console.log(
             `${profile.id.padEnd(8)} ${mode.padEnd(8)} ${variant.padEnd(10)} ` +
               `${r.completed ? "done" : "FAILED"}  moves=${r.tabs ?? "-"} acts=${r.activations} interactive=${r.interactive} ` +
-              `minTarget=${r.smallestTargetPx}px <24px=${r.targetsUnder24} hScroll=${r.horizontalOverflowPx}px actionAt=${r.actionTopPx}px axe=${r.axeViolations}` +
+              `minTarget=${r.smallestTargetPx}px <24px=${r.targetsUnder24} hScroll=${r.horizontalOverflowPx}px actionAt=${r.actionTopPx}px srLines=${r.readingStops} srHeadings=${r.headingsBefore} axe=${r.axeViolations}` +
               (mode === "keyboard" ? `
          ${r.trail.join(" → ")}` : ""),
           );
