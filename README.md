@@ -110,7 +110,7 @@ Design notes and contracts in full: [ARCHITECTURE.md](ARCHITECTURE.md). Build lo
 
 ### Benchmark (simulated proxy metrics, not a user study)
 
-Task: retry one failed transaction. The baseline at `/baseline` is built from the same components, data and styles, with all 16 panels on one responsive page. MorphDesk is charged for every step, including stating the task. Measured by a scripted Chromium session (`npm run bench`) on commit `005d41f`:
+Task: retry one failed transaction. The baseline at `/baseline` is built from the same components, data and styles, with all 16 panels on one responsive page. MorphDesk is charged for every step, including stating the task. Measured by a scripted Chromium session (`npm run bench`) on commit `4655643`:
 
 | | Desktop 1440 px | Phone 390 px | 320 px (≈400% zoom) |
 |---|---|---|---|
