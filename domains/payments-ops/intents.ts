@@ -1,24 +1,19 @@
 import type { IntentId } from "@/lib/schema";
+import { findIntent, type IntentDef } from "@/lib/domain";
 
-export interface StageDef {
-  id: string;
-  title: string;
-  /** Component ids, in the order the task is actually carried out. */
-  components: string[];
-}
+export type { IntentDef, StageDef } from "@/lib/domain";
 
-export interface IntentDef {
-  id: IntentId;
-  label: string;
-  /** Shown on the scenario chip and in the why-panel. */
-  description: string;
-  /** Weighted terms for the deterministic matcher. Stemmed on both sides. */
-  keywords: Record<string, number>;
-  /** Whole-phrase matches worth a bonus. */
-  phrases: string[];
-  /** The task broken into steps. Domain knowledge; the planner validates it. */
-  flow: StageDef[];
-}
+/**
+ * This domain's intent ids, in a fixed order (the fuzz test draws from this
+ * list with a seeded generator, so its order is part of a reproducible run).
+ */
+export const PAYMENTS_INTENT_IDS = [
+  "monitor_overview",
+  "investigate_failures",
+  "reconcile_settlement",
+  "handle_dispute",
+  "triage_alerts",
+] as const;
 
 /**
  * The intent catalogue for this domain. A new domain ships its own catalogue
@@ -111,7 +106,5 @@ export const INTENTS: IntentDef[] = [
 export const DEFAULT_INTENT: IntentId = "monitor_overview";
 
 export function getIntentDef(id: IntentId): IntentDef {
-  const found = INTENTS.find((i) => i.id === id);
-  if (!found) throw new Error(`Unknown intent: ${id}`);
-  return found;
+  return findIntent(INTENTS, id);
 }

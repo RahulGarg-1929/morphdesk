@@ -59,3 +59,13 @@ export const IntentPlanSchema = z.object({
   clarify: z.array(IntentIdSchema).max(3).optional(),
 });
 export type IntentPlan = z.infer<typeof IntentPlanSchema>;
+
+/**
+ * The intent schema narrowed to one domain's catalogue. Anything that turns
+ * outside input into an intent (an LLM, a URL parameter) must parse with this,
+ * so an id the domain does not define is rejected rather than planned.
+ */
+export function intentPlanSchemaFor(ids: readonly [string, ...string[]]) {
+  const known = z.enum(ids);
+  return IntentPlanSchema.extend({ intentId: known, clarify: z.array(known).max(3).optional() });
+}

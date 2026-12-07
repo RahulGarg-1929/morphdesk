@@ -1,14 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ContextSnapshot, IntentPlan } from "@/lib/schema";
 import { buildPlan } from "@/lib/planner/plan";
 import { matchIntent } from "@/lib/intent/matcher";
 import { useMorph, undoCheck, morphSettled } from "@/lib/morph/store";
 import { SSR_CONTEXT, useDeviceContext } from "@/lib/signals/context";
-import { INTENTS, getIntentDef } from "@/domains/payments-ops/intents";
-import { getSpec } from "@/domains/payments-ops/registry";
-import { usePayments } from "@/domains/payments-ops/store";
+import { findIntent, type Domain } from "@/lib/domain";
+import { PAYMENTS_DOMAIN } from "@/domains/payments-ops/domain";
+import { DomainProvider } from "@/renderer/DomainContext";
 import { Shell } from "@/renderer/Shell";
 import { announce } from "@/renderer/LiveRegion";
 import { ContractBadge } from "@/renderer/ContractBadge";
@@ -18,24 +19,21 @@ import { WhyPanel } from "@/renderer/WhyPanel";
 import { Tour } from "./tour";
 import { Button, controlStyle } from "@/ui/primitives";
 
-const SCENARIOS: { id: IntentPlan["intentId"]; text: string }[] = [
-  { id: "investigate_failures", text: "Investigate today's failed transactions" },
-  { id: "monitor_overview", text: "Show me everything" },
-  { id: "reconcile_settlement", text: "Reconcile settlements" },
-  { id: "handle_dispute", text: "Respond to a dispute" },
-  { id: "triage_alerts", text: "What is on fire?" },
-];
-
-export function Console() {
+/**
+ * The console every domain runs in. It knows nothing about any domain: the
+ * registry, the task catalogue, the components and the data all come in
+ * through `domain`. Payments-ops is the default.
+ */
+export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
+  const SCENARIOS = domain.scenarios;
   const device = useDeviceContext();
-  const loadData = usePayments((s) => s.load);
-  const dataStatus = usePayments((s) => s.status);
-  const dataError = usePayments((s) => s.error);
+  const { load: loadData, status: dataStatus, error: dataError } = domain.useData();
   const [showTour, setShowTour] = useState(false);
 
   const {
     plan, contract, activeStage, history, pinned, lastAnnouncement, announceSeq, proposal, hysteresis,
     apply, offer, accept, decline, closeBanner, resetSuggestions, undo, setStage, setPinned,
+    domainId, enterDomain,
   } = useMorph();
   const [overrides, setOverrides] = useState<Overrides>({});
   const [showSimulate, setShowSimulate] = useState(false);
@@ -46,7 +44,7 @@ export function Console() {
   /** Set by an explicit intent change; cleared once focus has moved. */
   const [focusStageFor, setFocusStageFor] = useState<IntentPlan["intentId"] | null>(null);
   const [text, setText] = useState("");
-  const [intent, setIntent] = useState<IntentPlan>(() => matchIntent("Show me everything"));
+  const [intent, setIntent] = useState<IntentPlan>(() => matchIntent(domain.start.text, domain.intents, domain.defaultIntent));
   const [clarify, setClarify] = useState<IntentPlan["clarify"]>(undefined);
   const [showDrawer, setShowDrawer] = useState(false);
   const planned = useRef<{ intent: IntentPlan; include: string[] } | null>(null);
@@ -54,6 +52,12 @@ export function Console() {
     () => (Object.keys(overrides).length > 0 ? { ...device, overrides } : device),
     [device, overrides],
   );
+
+  // Declared before the replan effect so it runs first: the morph store must
+  // hold this domain's registry before any plan is checked against it.
+  useEffect(() => {
+    enterDomain(domain.id, domain.registry);
+  }, [domain, enterDomain]);
 
   useEffect(() => {
     void loadData();
@@ -77,7 +81,7 @@ export function Console() {
   // layout flash and then a suggestion to fix it.
   useEffect(() => {
     if (device === SSR_CONTEXT) return;
-    const candidate = buildPlan({ intent, context, include });
+    const candidate = buildPlan({ intent, context, include, registry: domain.registry, intents: domain.intents });
     const last = planned.current;
     if (!last || last.intent !== intent || last.include !== include) {
       planned.current = { intent, include };
@@ -85,7 +89,7 @@ export function Console() {
     } else {
       offer(candidate, "device");
     }
-  }, [intent, include, context, device, apply, offer]);
+  }, [intent, include, context, device, apply, offer, domain]);
 
   // After "Show" in the drawer: go to the step that now holds the component
   // and put focus on it, because the button that was pressed is gone.
@@ -137,7 +141,7 @@ export function Console() {
   const focusMain = () => requestAnimationFrame(() => document.getElementById("morph-main")?.focus());
 
   const submit = (value: string) => {
-    const resolved = matchIntent(value);
+    const resolved = matchIntent(value, domain.intents, domain.defaultIntent);
     if (resolved.clarify) {
       setClarify(resolved.clarify);
       return;
@@ -162,7 +166,9 @@ export function Console() {
     return map;
   }, [plan]);
 
-  if (!plan || !contract) {
+  // `domainId` differs for the moment after arriving from another domain's
+  // console, before enterDomain has cleared that domain's plan.
+  if (!plan || !contract || domainId !== domain.id) {
     return (
       <main className="flex flex-1 items-center justify-center" style={{ padding: "var(--pad)" }}>
         <p style={{ color: "var(--text-secondary)" }}>Preparing the console…</p>
@@ -170,9 +176,11 @@ export function Console() {
     );
   }
 
-  const intentDef = getIntentDef(plan.inputs.intent.intentId);
+  const intentDef = findIntent(domain.intents, plan.inputs.intent.intentId);
+  const titleOf = (id: string) => domain.registry.find((s) => s.id === id)?.title ?? id;
 
   return (
+    <DomainProvider value={domain}>
     <Shell
       plan={plan}
       activeStage={activeStage}
@@ -182,17 +190,19 @@ export function Console() {
           <div className="flex flex-wrap items-baseline justify-between" style={{ gap: "var(--gap)" }}>
             <div className="min-w-0">
               <h1 className="font-semibold tracking-tight" style={{ fontSize: "calc(var(--fs) * 1.25)" }}>
-                MorphDesk
+                {domain.title}
               </h1>
               <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
                 {intentDef.description}
               </p>
             </div>
             <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
-              <Button ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
-                60-second tour
-              </Button>
-              <ContractBadge contract={contract} extra={undoCheck({ history, plan })} />
+              {domain.tour ? (
+                <Button ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
+                  60-second tour
+                </Button>
+              ) : null}
+              <ContractBadge contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
               <Button onClick={undo} disabled={history.length === 0}>
                 Undo
               </Button>
@@ -228,7 +238,7 @@ export function Console() {
                 id="intent-input"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="Investigate today's failed transactions"
+                placeholder={domain.placeholder}
                 className="w-full rounded-[var(--radius)] border"
                 style={controlStyle}
               />
@@ -278,7 +288,7 @@ export function Console() {
               </p>
               <div className="mt-2 flex flex-wrap" style={{ gap: "calc(var(--gap) / 2)" }}>
                 {clarify.map((id) => {
-                  const def = INTENTS.find((i) => i.id === id);
+                  const def = domain.intents.find((i) => i.id === id);
                   return def ? (
                     <Button key={id} onClick={() => chooseIntent(id, def.label)}>
                       {def.label}
@@ -298,9 +308,9 @@ export function Console() {
             </div>
           ) : null}
 
-          {showTour ? (
+          {showTour && domain.tour ? (
             <Tour
-              onInvestigate={() => chooseIntent("investigate_failures", "Investigate today's failed transactions")}
+              onInvestigate={() => chooseIntent(domain.tour!.investigate.id, domain.tour!.investigate.text)}
               // Not opening the Simulate panel keeps the suggestion banner the
               // next thing after the tour for a keyboard user.
               onPhone={() => setOverrides({ viewport: { w: 390, h: 844 }, pointer: "coarse" })}
@@ -312,7 +322,7 @@ export function Console() {
                 setPinned(false);
                 resetSuggestions();
                 closeBanner();
-                chooseIntent("monitor_overview", "Show me everything");
+                chooseIntent(domain.start.id, domain.start.text);
               }}
               onClose={() => {
                 setShowTour(false);
@@ -322,7 +332,7 @@ export function Console() {
           ) : null}
 
           {showWhy ? (
-            <WhyPanel plan={plan} previous={history[0] ?? null} titleOf={(id) => getSpec(id)?.title ?? id} />
+            <WhyPanel plan={plan} previous={history[0] ?? null} titleOf={titleOf} />
           ) : null}
 
           {showSimulate ? (
@@ -358,7 +368,8 @@ export function Console() {
       }
       frameWidth={overrides.viewport?.w}
       footer={
-        plan.drawer.length > 0 ? (
+        <>
+        {plan.drawer.length > 0 ? (
           <section
             aria-labelledby="drawer-heading"
             className="rounded-[var(--radius)] border"
@@ -375,7 +386,7 @@ export function Console() {
             {showDrawer ? (
               <ul className="mt-2 flex flex-col" style={{ gap: "calc(var(--gap) / 2)" }}>
                 {plan.drawer.map((id) => {
-                  const title = getSpec(id)?.title ?? id;
+                  const title = titleOf(id);
                   return (
                     <li key={id} className="flex flex-wrap items-center justify-between" style={{ fontSize: "var(--fs-small)", gap: "calc(var(--gap) / 2)" }}>
                       <span className="min-w-0 flex-1">
@@ -397,9 +408,22 @@ export function Console() {
               </p>
             )}
           </section>
-        ) : null
+        ) : null}
+        {domain.crossLink ? (
+          <p>
+            <Link
+              href={domain.crossLink.href}
+              className="mdk-chip inline-flex items-center justify-center rounded-[var(--radius)] border font-medium"
+              style={{ minHeight: "var(--target)", paddingInline: "calc(var(--pad) * 0.9)", borderColor: "var(--border)", fontSize: "var(--fs-small)" }}
+            >
+              {domain.crossLink.label}
+            </Link>
+          </p>
+        ) : null}
+        </>
       }
     />
+    </DomainProvider>
   );
 }
 

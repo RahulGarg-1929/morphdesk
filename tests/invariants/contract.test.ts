@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildPlan } from "@/lib/planner/plan";
 import { checkContract, safePlan } from "@/lib/planner/validate";
 import { matchIntent } from "@/lib/intent/matcher";
-import { IntentIdSchema, type ContextSnapshot, type IntentPlan, type LayoutPlan } from "@/lib/schema";
+import type { ContextSnapshot, IntentPlan, LayoutPlan } from "@/lib/schema";
+import { PAYMENTS_INTENT_IDS } from "@/domains/payments-ops/intents";
 import { REGISTRY } from "@/domains/payments-ops/registry";
 import { ctx, desktop, phone } from "../helpers";
 
@@ -148,7 +149,7 @@ describe("Morph Contract — fuzz", () => {
       for (const spec of REGISTRY) if (rnd() < 0.3) preferences[spec.id] = rnd() * 2 - 1;
       if (rnd() < 0.3) preferences.__density = rnd() * 2 - 1;
 
-      const intent = intentOf(pick(IntentIdSchema.options));
+      const intent = intentOf(pick(PAYMENTS_INTENT_IDS));
       const plan = buildPlan({ intent, context, preferences });
       const result = checkContract(plan);
       seen.add(`${plan.archetype}/${plan.nav}/${plan.density}`);
