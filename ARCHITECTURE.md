@@ -147,6 +147,10 @@ State machine: `idle → proposing(plan, cause) → applying → applied(plan)`;
 - Any failure → matcher. UI shows a small "AI on / off" toggle and which path produced the plan.
 
 ## 9. Feedback & adaptation (`lib/signals/*`, `lib/prefs/*`)
+**What is built (Dec 7)** — the rest of this section is the original design and is not built:
+- `lib/signals/behavior.ts`: one live detector, *going back* = moving to an earlier step, or Undo (counted once the undone layout is on screen). 2 within 120 s sets `behavior.backtracks`, which `deriveNeeds` already maps to cognitive 1 (COG_STRUGGLE; 4 → cognitive 2). The value is the peak for the current task, so it does not decay into a suggestion to revert; it resets when the viewer picks a task. Offered with cause `behavior` through the same contract check, banner and hysteresis as device changes; never applied silently. A bring-back from the drawer only keeps the struggle signal if the viewer accepted it.
+- `lib/prefs/memory.ts`: per `intentId × cause` tally of accepted / declined (undoing an accepted suggestion = declined) in `localStorage`, zod-validated on load. Declined ≥ 2 and more than accepted → that cause is not offered for that task (across visits). Accepted more than declined → the banner says so, and the going-back trigger drops to 1. It never applies a layout. "Turn suggestions back on" / "Forget my choices" / tour "Start over" clear it.
+
 Heuristics (tunable constants in `lib/signals/thresholds.ts`; calibrate with scripted sessions; describe honestly as heuristics):
 - rage click: ≥3 clicks within 700 ms inside a 40 px radius · mis-tap: click on non-interactive element then an adjacent interactive one within 1.5 s · dwell: step time > max(45 s, 2× median) · backtrack: ≥2 previous-step navigations.
 - Explicit feedback: "Too much" / "Too little" / "Wrong task" buttons on the why-panel.

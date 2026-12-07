@@ -4,6 +4,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { ContextSnapshot } from "@/lib/schema";
 import { deriveNeeds, resolveContext } from "@/lib/planner/needs";
 import { COOLDOWN_MS, gate, type Hysteresis } from "@/lib/morph/proposals";
+import { BACK_TRIGGER, BACK_WINDOW_MS, recentBacks, type BackTracker } from "@/lib/signals/behavior";
+import { stanceOf, tallyOf, type PrefMemory, type SuggestionCause } from "@/lib/prefs/memory";
+import type { IntentId } from "@/lib/schema";
 import { Button, controlStyle } from "@/ui/primitives";
 
 export type Overrides = NonNullable<ContextSnapshot["overrides"]>;
@@ -27,6 +30,9 @@ export function SimulatePanel({
   hysteresis,
   pinned,
   onResetSuggestions,
+  tracker,
+  memory,
+  intentId,
 }: {
   device: ContextSnapshot;
   overrides: Overrides;
@@ -34,6 +40,9 @@ export function SimulatePanel({
   hysteresis: Hysteresis;
   pinned: boolean;
   onResetSuggestions: () => void;
+  tracker: BackTracker;
+  memory: PrefMemory;
+  intentId: IntentId;
 }) {
   const effective = resolveContext({ ...device, overrides });
   const needs = deriveNeeds({ ...device, overrides });
@@ -51,6 +60,21 @@ export function SimulatePanel({
     return () => clearInterval(t);
   }, []);
   const status = gate(hysteresis, "device", pinned, now);
+  const backs = recentBacks(tracker, now);
+  const memoryNote = (cause: SuggestionCause, name: string) => {
+    const t = tallyOf(memory, intentId, cause);
+    if (t.accepted + t.declined === 0) return null;
+    const stance = stanceOf(memory, intentId, cause);
+    const counts = `accepted ${t.accepted}, turned down ${t.declined}`;
+    return stance === "muted"
+      ? `${name}: ${counts}, so they are no longer offered for this task.`
+      : stance === "welcomed"
+        ? `${name}: ${counts}, so ${cause === "behavior" ? "one step back is enough to offer it" : "the banner says you chose it before"}.`
+        : `${name}: ${counts}.`;
+  };
+  const remembered = [memoryNote("device", "Device suggestions"), memoryNote("behavior", "Simpler-layout suggestions")].filter(
+    (n): n is string => n !== null,
+  );
 
   const widthValue = overrides.viewport ? String(overrides.viewport.w) : "device";
   const zoomValue = overrides.zoom ? String(overrides.zoom) : "device";
@@ -184,12 +208,26 @@ export function SimulatePanel({
                   ? `paused for ${Math.min(COOLDOWN_MS / 1000, Math.max(1, Math.ceil(((status.until ?? now) - now) / 1000)))} s because you turned one down.`
                   : "off for this session because you turned two down."}
           </span>
-          {!status.open && status.why !== "pinned" ? (
+          {!status.open && status.why !== "pinned" && !remembered ? (
             <Button variant="quiet" onClick={onResetSuggestions}>
               Turn suggestions back on
             </Button>
           ) : null}
         </p>
+        <p className="mt-1" style={{ color: "var(--text-secondary)" }}>
+          Going back (to an earlier step, or Undo): {backs} in the last {BACK_WINDOW_MS / 60_000} minutes. At {BACK_TRIGGER}, a
+          simpler layout is suggested, never applied.
+        </p>
+        {remembered.length > 0 ? (
+          <div className="mt-1 flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)", color: "var(--text-secondary)" }}>
+            <p>
+              Remembered in this browser for this task. {remembered.join(" ")}
+            </p>
+            <Button variant="quiet" onClick={onResetSuggestions}>
+              Forget my choices
+            </Button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
