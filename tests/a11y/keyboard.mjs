@@ -103,5 +103,37 @@ for (const c of CASES) {
   await context.close();
 }
 
+// A confirm step replaces the button that was pressed. Focus must move to the
+// confirm button and come back afterwards, not fall to the page body (found by
+// a keyboard run of the Resolution step, Dec 7). Enter, Enter must resolve.
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("[data-archetype]", { timeout: 20_000 });
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: "Investigate today's failed transactions", exact: true }).click();
+  await page.waitForTimeout(800);
+  await page.locator("#morph-main tbody button").first().click();
+  await page.getByRole("tab").last().click();
+  await page.waitForTimeout(300);
+  const focusedText = () => page.evaluate(() => (document.activeElement === document.body ? "<body>" : document.activeElement?.textContent ?? "").trim());
+  const results = [];
+  for (const [answer, expectStatus] of [["Cancel", "No action taken yet."], ["Confirm: mark resolved", "Marked resolved for"]]) {
+    await page.getByRole("button", { name: "Mark resolved…" }).focus();
+    await page.keyboard.press("Enter");
+    const onConfirm = await focusedText();
+    if (answer === "Cancel") await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const after = await focusedText();
+    const status = (await page.locator('[data-morph-key="resolution-actions"] [aria-live]').textContent()) ?? "";
+    results.push({ answer, ok: onConfirm === "Confirm: mark resolved" && after === "Mark resolved…" && status.startsWith(expectStatus), onConfirm, after });
+  }
+  const ok = results.every((r) => r.ok);
+  if (!ok) failures += 1;
+  console.log(`${ok ? "PASS" : "FAIL"}  keyboard · "Mark resolved" confirm step keeps focus  (${results.map((r) => `${r.answer}: on confirm "${r.onConfirm}", after "${r.after}"`).join("; ")})`);
+  await context.close();
+}
+
 await browser.close();
 process.exit(failures === 0 ? 0 : 1);
