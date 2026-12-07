@@ -121,7 +121,7 @@ Steps (in order):
 11. `validatePlan` (invariants below). On failure: repair (split stage / demote) → else fall back to last valid plan → else the minimal safe `focus-flow`.
 
 **Invariants (property tests, `tests/invariants`)**
-- I1 every `requiredFor(intent)` component is present · I2 every `requires` is satisfied earlier or same stage · I3 interactive controls per stage ≤ loadBudget · I4 plan `minTargetPx` ≥ needs-derived minimum · I5 destructive components never first in a flow and always confirm · I6 same inputs ⇒ same `plan.id` · I7 reading order = DOM order = visual order (no CSS reordering) · I8 landmarks `main`, `nav` present and skip-link first · I9 plan parses with zod · I10 undo restores the previous `plan.id` exactly · I11 nothing is silently removed: every registry component is in a stage or `drawer`.
+- I1 every `requiredFor(intent)` component is present · I2 every `requires` is satisfied earlier or same stage · I3 interactive controls per stage ≤ loadBudget · I4 plan `minTargetPx` ≥ needs-derived minimum · I5 destructive components never first in a flow and always confirm · I6 same inputs ⇒ same `plan.id` · I7 each component is placed once, counting the steps and the always-available row (so reading order = DOM order = visual order, no CSS reordering; the global row was added to the check on 8 Dec after Export was drawn twice in reconcile) · I8 landmarks `main`, `nav` present and skip-link first · I9 plan parses with zod · I10 undo restores the previous `plan.id` exactly · I11 nothing is silently removed: every registry component is in a stage or `drawer`.
 
 ## 6. Functional needs → effects
 | Need | Inferred from | Effects |
@@ -175,7 +175,7 @@ Deterministic seeded generator (fixed seed) → ~2k transactions with gateway, B
 | tx-detail | selected txn + attempts | 3 | investigate_failures |
 | event-timeline | events for selected txn | 2 | investigate_failures |
 | related-events | similar failures by gateway/BIN/merchant | 3 | investigate_failures |
-| resolution-actions | retry, contact issuer, mark resolved (confirm) | 2 | investigate_failures, handle_dispute |
+| resolution-actions | retry, contact issuer, mark resolved (confirm) | 2 | investigate_failures |
 | settlements-list | settlement batches | 3 | reconcile_settlement |
 | settlement-recon | mismatch highlighter | 3 | reconcile_settlement |
 | disputes-queue | open disputes | 3 | handle_dispute |
@@ -184,14 +184,14 @@ Deterministic seeded generator (fixed seed) → ~2k transactions with gateway, B
 | global-search, quick-export, action-log | globals / audit | 1 | — |
 Each has compact/comfortable/spacious variants, `data-morph-key`, labelled controls, and uses `ui/` primitives that honor target-size tokens.
 
-**Intent flows:** investigate_failures = failed-tx-table → failure-reasons → tx-detail + event-timeline → related-events → resolution-actions · reconcile_settlement = settlements-list → settlement-recon → quick-export · handle_dispute = disputes-queue → dispute-evidence → resolution-actions · triage_alerts = alerts-feed → failure-reasons → failed-tx-table · monitor_overview = all widgets (~16–20).
+**Intent flows:** investigate_failures = failed-tx-table → failure-reasons → tx-detail + event-timeline → related-events → resolution-actions · reconcile_settlement = settlements-list → settlement-recon → quick-export · handle_dispute = disputes-queue → dispute-evidence (evidence is the response; until 8 Dec this flow ended on resolution-actions, which acts on a failed payment, not a dispute) · triage_alerts = alerts-feed → failure-reasons → failed-tx-table · monitor_overview = all widgets (~16–20).
 
 ## 13. Benchmark harness (`bench/*`)
 Playwright + @axe-core/playwright. Scenarios × profiles, each run on **baseline (fixed dashboard)** vs **MorphDesk**. Task: "retry one failed transaction".
 Metrics (proxy, deterministic, reproducible): Tab presses to reach and activate the action (keyboard-only) · clicks/taps · smallest interactive target (px) · interactive elements visible per screen at decision points · horizontal scroll at 320 CSS px / 200–300% zoom · axe violations. Output `bench/results.json`, rendered at `/bench`. Label clearly: simulated proxy metrics, not a user study.
 
 ## 14. Scalability story (state honestly)
-Stateless route handlers; planner is a pure function (runs on server, edge or worker) and its output is cacheable by input hash; per-tenant registry/config JSON; a new domain = a new `domains/<name>/` folder exporting one `Domain` (`lib/domain.ts`: registry, intents, components, data hook), passed to `buildPlan({ registry, intents })`, `matchIntent(text, intents)` and `<Console domain>`; payments-ops is the default everywhere. Built: `domains/claims-intake` at `/claims` (S1), with its own 2,500-plan fuzz. Convention to know: at cognitive level 2 the planner keeps only the global with id `global-search`. Navigation between consoles is a full page load on purpose: Next's Activity keeps a left page in the DOM, and two consoles share one morph store and element ids; `LayoutPlan` is JSON and renderer-agnostic, so other renderers (voice, AR/VR, native) could consume it later — a design property, not built.
+Stateless route handlers; planner is a pure function (runs on server, edge or worker) and its output is cacheable by input hash; per-tenant registry/config JSON; a new domain = a new `domains/<name>/` folder exporting one `Domain` (`lib/domain.ts`: registry, intents, components, data hook), plus an optional `startTask(intentId)` that opens the obvious first item when a task is asked for (newest failure of the main pattern, dispute due soonest, claim waiting longest; it changes what panels show, never the layout), passed to `buildPlan({ registry, intents })`, `matchIntent(text, intents)` and `<Console domain>`; payments-ops is the default everywhere. Built: `domains/claims-intake` at `/claims` (S1), with its own 2,500-plan fuzz. Convention to know: at cognitive level 2 the planner keeps only the global with id `global-search`. Navigation between consoles is a full page load on purpose: Next's Activity keeps a left page in the DOM, and two consoles share one morph store and element ids; `LayoutPlan` is JSON and renderer-agnostic, so other renderers (voice, AR/VR, native) could consume it later — a design property, not built.
 
 ## 15. Failure modes
 | Failure | Mitigation |
