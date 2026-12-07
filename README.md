@@ -135,7 +135,7 @@ Tested with a screen reader once, by the owner: NVDA with Brave on Windows, on t
 3. Row buttons were read as "Investigatetx_02158".
 4. The gateway filter's label was read twice.
 
-On re-test the announcement was spoken, but a re-asked task was announced as "0 panels added, 0 moved to the drawer" and read three times. The first is fixed and checked automatically; the triple read was not reproduced, and the timing change made for it has not been re-tested with NVDA. Not tested with VoiceOver, JAWS or TalkBack. Not tested on real devices other than desktop; phone layouts are tested by emulation.
+A first re-test on 5 Dec found the announcement spoken, but a re-asked task was announced as "0 panels added, 0 moved to the drawer" and read three times. Both were addressed (the announcement now waits for the morph to settle). A final re-test on 7 Dec, NVDA + Brave on the live site, through every step of the investigate task, found no problems: the announcement was spoken once, after focus moved to the new step heading. Not tested with VoiceOver, JAWS or TalkBack. Not tested on real devices other than desktop; phone layouts are tested by emulation.
 
 ## Run it
 
@@ -171,4 +171,4 @@ No API keys are needed. Pages: `/` console, `/bench` benchmark, `/baseline` comp
 - Browser zoom detection is best-effort; the Simulate panel exists partly because of this.
 - The benchmark is a scripted proxy, and on clicks and taps the conventional dashboard does better.
 - One domain only (payments operations). Synthetic data; the "most recent 500 transactions" window is labelled as such.
-- One screen-reader pass (NVDA + Brave) by the owner, not by screen-reader users; the last fix is checked automatically only (see above).
+- Screen-reader testing is the owner's own NVDA + Brave passes, not sessions with screen-reader users (see above).
