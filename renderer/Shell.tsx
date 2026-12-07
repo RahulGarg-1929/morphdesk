@@ -64,7 +64,10 @@ export function Shell({
         Skip to content
       </a>
 
-      <header className="border-b" style={{ background: "var(--surface-1)", borderColor: "var(--border)" }}>
+      {/* Above the content: glass panels blur what is behind them, which makes
+          each one its own layer, and without this they painted over the
+          header's pop-overs (the safety-checks panel was cut off). */}
+      <header className="relative z-30 border-b" style={{ background: "var(--surface-1)", borderColor: "var(--border)" }}>
         {/* Keyed by plan id so the brand line sweeps once per new layout. */}
         <div key={plan.id} className="mdk-brandbar" data-sweep aria-hidden="true" />
         <div style={{ padding: "var(--pad)", paddingBlock: "calc(var(--pad) * 1.25)" }}>{header}</div>

@@ -37,7 +37,9 @@ export function ContractBadge({ contract, extra, planId }: { contract: ContractR
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    // On a phone the wrapper is static, so the panel lines up with the right
+    // edge of the header's tool row instead of hanging off the left edge.
+    <div ref={root} className="sm:relative">
       <Button
         variant={ok ? "good" : "bad"}
         onClick={() => setOpen((v) => !v)}
@@ -65,7 +67,7 @@ export function ContractBadge({ contract, extra, planId }: { contract: ContractR
       {open ? (
         <div
           id="contract-panel"
-          className="mdk-raised mdk-reveal absolute right-0 z-20 origin-top-right mt-2 w-[min(28rem,90vw)] rounded-[calc(var(--radius)+4px)] border"
+          className="mdk-raised mdk-reveal absolute right-0 z-20 origin-top-right mt-2 w-[min(28rem,calc(100vw-48px))] rounded-[calc(var(--radius)+4px)] border"
           style={{ background: "var(--surface-1)", borderColor: "transparent", padding: "var(--pad)" }}
         >
           <h2 className="font-semibold" style={{ fontSize: "var(--fs)" }}>

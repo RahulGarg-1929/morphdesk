@@ -862,6 +862,16 @@ details[open] > summary.mdk-summary::before {
   backdrop-filter: var(--glass-blur);
 }
 
+/* A pop-over inside the header cannot blur the page: the header's own blur
+   is its backdrop, so translucent glass there showed the content beneath as
+   sharp text. Pop-overs in the header are solid. */
+:root[data-look="glass"] [data-plan] > header .mdk-raised {
+  background: var(--surface-1) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.16);
+}
+
 /* The header becomes a floating glass card. Not sticky: it is tall enough
    that pinning it would hide a third of a laptop screen and could cover the
    focused control (WCAG 2.4.11). */
