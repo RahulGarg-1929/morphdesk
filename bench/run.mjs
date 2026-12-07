@@ -88,6 +88,10 @@ async function tabTo(page, locator) {
   const count = async (key) => {
     for (let n = 1; n <= 400; n++) {
       await page.keyboard.press(key);
+      // The first key press of a visit tells MorphDesk a keyboard is in use, and
+      // the layout it then applies (larger targets, Undo enabled) lands a moment
+      // later. Let it land before counting on, or the count races the page.
+      if (n === 1) await settle(page);
       if (await hasFocus()) return n;
     }
     return Infinity;

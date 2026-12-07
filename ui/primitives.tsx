@@ -245,14 +245,20 @@ export function DataTable<T>({
     // (position: absolute) text inside the table; without it that text
     // escaped the scroller and gave the whole page a horizontal scrollbar at
     // 320 px, failing WCAG 1.4.10 Reflow. Found by the benchmark.
-    <div className="relative min-w-0 overflow-x-auto" tabIndex={0} role="group" aria-label={caption}>
-      <table className="mdk-table w-full border-collapse" style={{ fontSize: "var(--fs-small)" }}>
+    // On a narrow panel (a phone) the rows stack as label/value cards instead of
+    // scrolling sideways (CSS container query in globals.css). The explicit
+    // table roles keep the table, its headers and cells announced as a table
+    // even when CSS changes their display, which otherwise drops them in some
+    // browsers.
+    <div className="mdk-table-wrap relative min-w-0 overflow-x-auto" tabIndex={0} role="group" aria-label={caption}>
+      <table role="table" className="mdk-table w-full border-collapse" style={{ fontSize: "var(--fs-small)" }}>
         <caption className="mdk-visually-hidden">{caption}</caption>
-        <thead>
-          <tr>
+        <thead role="rowgroup">
+          <tr role="row">
             {columns.map((c) => (
               <th
                 key={c.key}
+                role="columnheader"
                 scope="col"
                 className={cx("border-b font-medium", c.numeric && "text-right")}
                 style={{
@@ -266,24 +272,26 @@ export function DataTable<T>({
               </th>
             ))}
             {onSelect ? (
-              <th scope="col" className="border-b" style={{ borderColor: "var(--border)" }}>
+              <th role="columnheader" scope="col" className="border-b" style={{ borderColor: "var(--border)" }}>
                 <span className="mdk-visually-hidden">Actions</span>
               </th>
             ) : null}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((row) => {
             const key = rowKey(row);
             const selected = selectedKey === key;
             return (
               <tr
                 key={key}
+                role="row"
                 data-selected={selected || undefined}
               >
                 {columns.map((c) => (
                   <td
                     key={c.key}
+                    role="cell"
                     className={cx("mdk-cell border-b align-middle", c.numeric && "tabular-nums")}
                     style={{
                       borderColor: "var(--border)",
@@ -291,11 +299,15 @@ export function DataTable<T>({
                       textAlign: c.numeric ? "right" : "left",
                     }}
                   >
+                    {/* Shown only when rows stack on a narrow panel; the header already names the cell for screen readers. */}
+                    <span aria-hidden="true" className="mdk-cell-label">
+                      {c.header}
+                    </span>
                     {c.render(row)}
                   </td>
                 ))}
                 {onSelect ? (
-                  <td className="border-b" style={{ borderColor: "var(--border)", padding: "calc(var(--pad) / 2)" }}>
+                  <td role="cell" className="mdk-cell-action border-b" style={{ borderColor: "var(--border)", padding: "calc(var(--pad) / 2)" }}>
                     {/* Named "Investigate tx_…" explicitly: a visually hidden id
                         after the visible word lost its leading space in layout,
                         and NVDA read "Investigatetx_02158". The visible word
@@ -360,15 +372,29 @@ export const controlStyle = {
   color: "var(--text-primary)",
 };
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+export function EmptyState({
+  title,
+  hint,
+  action,
+}: {
+  title: string;
+  hint?: string;
+  /** A way out of the empty state, so a step is never a dead end. */
+  action?: { label: string; onClick: () => void };
+}) {
   return (
     <div
       className="flex flex-col items-start justify-center rounded-[var(--radius)] border border-dashed"
-      style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 3)", borderColor: "var(--border)" }}
+      style={{ padding: "var(--pad)", gap: "calc(var(--gap) / 2)", borderColor: "var(--border)" }}
     >
       <p className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
         {title}
       </p>
+      {action ? (
+        <Button variant="primary" onClick={action.onClick}>
+          {action.label}
+        </Button>
+      ) : null}
       {hint ? (
         <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>{hint}</p>
       ) : null}

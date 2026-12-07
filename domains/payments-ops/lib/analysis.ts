@@ -96,6 +96,63 @@ export function relatedFailures(
     .sort((a, b) => (a.ts < b.ts ? 1 : -1));
 }
 
+export interface FailurePattern {
+  code: FailureCode;
+  gateway: string;
+  issuerBin: string;
+  count: number;
+  /** All failures in the window, for "50 of 75". */
+  total: number;
+  /** Percentage of all failures, 0-100. */
+  share: number;
+  /** Earliest failure in the group, ISO. */
+  since: string;
+  /** The newest failure in the group: what "Investigate this pattern" opens. */
+  latestId: string;
+}
+
+/**
+ * The single biggest cluster of failures sharing reason, gateway and card BIN.
+ * Returned only when it is a real pattern, not noise: at least `minCount`
+ * failures and at least `minShare` percent of all failures. Pure; ties break
+ * on the group key so the answer is stable.
+ */
+export function dominantFailurePattern(
+  transactions: Transaction[],
+  minCount = 5,
+  minShare = 30,
+): FailurePattern | null {
+  const groups = new Map<string, Transaction[]>();
+  let total = 0;
+  for (const t of transactions) {
+    if (t.status !== "failed" || !t.failureCode) continue;
+    total++;
+    const key = `${t.failureCode}|${t.gateway}|${t.issuerBin}`;
+    const list = groups.get(key);
+    if (list) list.push(t);
+    else groups.set(key, [t]);
+  }
+  const ranked = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const top = ranked[0];
+  if (!top) return null;
+  const [, list] = top;
+  const share = (list.length / total) * 100;
+  if (list.length < minCount || share < minShare) return null;
+  const byTime = [...list].sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0));
+  const first = byTime[0];
+  const last = byTime[byTime.length - 1];
+  return {
+    code: first.failureCode as FailureCode,
+    gateway: first.gateway,
+    issuerBin: first.issuerBin,
+    count: list.length,
+    total,
+    share,
+    since: first.ts,
+    latestId: last.id,
+  };
+}
+
 export function settlementMismatches(settlements: Settlement[]): Settlement[] {
   return settlements
     .filter((s) => s.status === "mismatch")

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ContextSnapshot, IntentPlan } from "@/lib/schema";
 import { buildPlan } from "@/lib/planner/plan";
 import { matchIntent } from "@/lib/intent/matcher";
@@ -8,7 +8,7 @@ import { useMorph, undoCheck, morphSettled } from "@/lib/morph/store";
 import { SSR_CONTEXT, useDeviceContext } from "@/lib/signals/context";
 import { backtracksSignal, freshTracker, recordBack, type BackTracker } from "@/lib/signals/behavior";
 import { stanceOf } from "@/lib/prefs/memory";
-import { findIntent, type Domain } from "@/lib/domain";
+import type { Domain } from "@/lib/domain";
 import { PAYMENTS_DOMAIN } from "@/domains/payments-ops/domain";
 import { DomainProvider } from "@/renderer/DomainContext";
 import { Shell } from "@/renderer/Shell";
@@ -28,6 +28,29 @@ import { Reveal, prefersReducedMotion, pulse } from "@/ui/motion";
  * registry, the task catalogue, the components and the data all come in
  * through `domain`. Payments-ops is the default.
  */
+
+// How many set-aside panels get a named chip; the rest are counted.
+const SET_ASIDE_CHIPS = 6;
+const INTRO_KEY = "mdk-intro-seen";
+const INTRO_EVENT = "mdk-intro-seen";
+const noSubscribe = () => () => {};
+const platformShortcut = () => (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘K" : "Ctrl K");
+function subscribeIntro(onChange: () => void) {
+  window.addEventListener(INTRO_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(INTRO_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+function readFirstVisit(): boolean {
+  try {
+    return window.localStorage.getItem(INTRO_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
+
 export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const SCENARIOS = domain.scenarios;
   const device = useDeviceContext();
@@ -49,6 +72,60 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
   const [overrides, setOverrides] = useState<Overrides>({});
   const [showSimulate, setShowSimulate] = useState(false);
   const [showWhy, setShowWhy] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const tasksFold = useRef<HTMLDetailsElement>(null);
+  // Ctrl+K / Cmd+K puts the cursor in the task field from anywhere (a modified
+  // key, so WCAG 2.1.4 single-key shortcuts does not apply). The hint names the
+  // right key once in the browser; on the server it renders nothing.
+  const shortcutHint = useSyncExternalStore(noSubscribe, platformShortcut, () => null);
+  // First visit: one line saying what this console does. Not a button, so it
+  // adds no tab stop; it goes once a task has been chosen, and stays gone.
+  const firstVisit = useSyncExternalStore(subscribeIntro, readFirstVisit, () => false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") {
+        const input = document.getElementById("intent-input") as HTMLInputElement | null;
+        if (!input) return;
+        e.preventDefault();
+        input.focus();
+        input.select();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  const markIntroSeen = () => {
+    try {
+      window.localStorage.setItem(INTRO_KEY, "1");
+    } catch {
+      // Private mode: the line simply shows again next visit.
+    }
+    window.dispatchEvent(new Event(INTRO_EVENT));
+  };
+  const moreRoot = useRef<HTMLDivElement>(null);
+  // Phone "More" menu: an item closes it; Escape closes it and returns focus to
+  // the More button; a tap elsewhere closes it.
+  const closeMoreAfter = (action: () => void) => {
+    action();
+    setMoreOpen(false);
+  };
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMoreOpen(false);
+      moreRoot.current?.querySelector<HTMLButtonElement>(".mdk-more-button button")?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!moreRoot.current?.contains(e.target as Node)) setMoreOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [moreOpen]);
   /** Drawer items the viewer brought back for this task (U2). Reset per intent. */
   const [include, setInclude] = useState<string[]>([]);
   const [focusAfterMorph, setFocusAfterMorph] = useState<string | null>(null);
@@ -187,12 +264,17 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     setClarify(undefined);
     setInclude([]);
     setTracker(freshTracker());
+    markIntroSeen();
     setIntent(resolved);
     setFocusStageFor(resolved.intentId);
     setRebuilt((n) => n + 1);
   };
 
   const chooseIntent = (id: IntentPlan["intentId"], label: string) => {
+    // On a phone the task list folds away once a task is chosen, so the new
+    // first step is on screen. Focus moves to that step's heading anyway.
+    if (tasksFold.current) tasksFold.current.open = false;
+    markIntroSeen();
     setClarify(undefined);
     setInclude([]);
     setTracker(freshTracker());
@@ -200,6 +282,12 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     setText(label);
     setIntent({ intentId: id, confidence: 1, slots: {}, source: "scenario" });
   };
+
+  // Home: the full dashboard, the console's starting point. An explicit
+  // request like any task button, so it moves focus to the new first step and
+  // is one Undo away. The command box is cleared rather than filled in.
+  const goHome = () => chooseIntent(domain.start.id, "");
+  const atHome = plan?.inputs.intent.intentId === domain.start.id;
 
   const reasonFor = useMemo(() => {
     const map = new Map<string, string>();
@@ -217,7 +305,26 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
     );
   }
 
-  const intentDef = findIntent(domain.intents, plan.inputs.intent.intentId);
+  // What the matcher makes of the text so far, shown before anything changes.
+  // The same deterministic matcher that Enter uses, so the preview cannot
+  // promise a different result.
+  const preview = text.trim().length >= 3 ? matchIntent(text, domain.intents, domain.defaultIntent) : null;
+  const previewText = (() => {
+    if (!preview) return null;
+    if (preview.clarify) {
+      const labels = preview.clarify.map((id) => domain.intents.find((i) => i.id === id)?.label).filter(Boolean);
+      return { lead: "Not sure yet.", body: `Could be: ${labels.join(", ")}. Press Enter to choose; nothing changes until you do.` };
+    }
+    const def = domain.intents.find((i) => i.id === preview.intentId);
+    if (!def) return null;
+    // Already the task on screen: nothing to preview (pressing Enter says so).
+    if (def.id === plan.inputs.intent.intentId) return null;
+    const steps = def.flow.map((f) => f.title).join(" → ");
+    return {
+      lead: "Understood:",
+      body: `${def.label}. ${def.flow.length === 1 ? "One view" : `Steps: ${steps}`}. Press Enter to rebuild; nothing changes until you do.`,
+    };
+  })();
   const titleOf = (id: string) => domain.registry.find((s) => s.id === id)?.title ?? id;
   const tourDevice = tourDeviceStep(device);
 
@@ -233,57 +340,83 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
       header={
         <div className="mx-auto flex w-full max-w-7xl flex-col" style={{ gap: "var(--gap)" }}>
           <div className="flex flex-wrap items-center justify-between" style={{ gap: "var(--gap)" }}>
-            <div className="flex min-w-0 items-center" style={{ gap: "calc(var(--gap) * 0.9)" }}>
+            <div className="relative flex min-w-0 items-center" style={{ gap: "calc(var(--gap) * 0.9)" }}>
               {/* Keyed by plan id: the mark rearranges once per new layout. */}
-              <LogoMark key={plan.id} size={34} animate />
+              {/* The logo goes home, as in most apps. A pointer shortcut only:
+                  keyboard and screen-reader users have the labelled Home button,
+                  so this one stays out of the tab order and the tree rather than
+                  adding a second "Home" stop. */}
+              <button type="button" tabIndex={-1} aria-hidden="true" onClick={goHome} className="mdk-logo-home" title="Home">
+                <LogoMark key={plan.id} size={34} animate />
+              </button>
               <div className="min-w-0">
-                <h1 className="font-semibold" style={{ fontSize: "calc(var(--fs) * 1.3)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>
+                {/* On a phone the logo stands for the name, so the header fits one row; the h1 stays for screen readers. */}
+                <h1 className="mdk-vh-narrow font-semibold" style={{ fontSize: "calc(var(--fs) * 1.3)", letterSpacing: "-0.02em", lineHeight: 1.2 }}>
                   {domain.title}
                 </h1>
-                <p style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
-                  {intentDef.description}
-                </p>
               </div>
             </div>
-            {/* Same controls, same order as before (tab stops are benchmarked);
-                only their weight changes: the contract is a status pill, Undo
-                and Pin share one outline, the explainers are quiet. */}
-            <div className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
-              {domain.tour ? (
-                <Button variant="ghost" ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => setShowTour((v) => !v)}>
-                  60-second tour
+            {/* The contract and Undo are always in reach. On a phone the other
+                tools fold into "More" so the header is one row and the task is
+                on the first screen (the header took ~560 of 915 px on a Pixel 7).
+                On wider screens "More" is hidden and they sit inline. The same
+                number of controls precedes the content, so tab-stop counts in
+                the benchmark are unchanged on desktop. */}
+            <div ref={moreRoot} className="relative flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
+              <span className="mdk-hide-narrow">
+                <Button variant="ghost" onClick={goHome} ariaCurrent={atHome}>
+                  <HomeIcon />
+                  Home
                 </Button>
-              ) : null}
-              <ContractBadge contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
-              <div className="mdk-segmented">
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    undo();
-                    // Count it once the undone layout is on screen: with a view
-                    // transition the store updates a frame later, and a
-                    // suggestion made before that would be about the old layout.
-                    void morphSettled().then(noteBack);
-                  }}
-                  disabled={history.length === 0}
-                >
-                  Undo
-                </Button>
-                <Button variant="ghost" ariaPressed={pinned} onClick={() => setPinned(!pinned)}>
-                  {pinned ? "Layout pinned" : "Pin layout"}
-                </Button>
-              </div>
-              <Button variant="ghost" ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => setShowWhy((v) => !v)}>
-                Why this layout?
-              </Button>
+              </span>
+              <ContractBadge planId={plan.id} contract={contract} extra={undoCheck({ history, plan, registry: domain.registry })} />
               <Button
                 variant="ghost"
-                ariaExpanded={showSimulate}
-                ariaControls="simulate-panel"
-                onClick={() => setShowSimulate((v) => !v)}
+                onClick={() => {
+                  undo();
+                  // Count it once the undone layout is on screen: with a view
+                  // transition the store updates a frame later, and a
+                  // suggestion made before that would be about the old layout.
+                  void morphSettled().then(noteBack);
+                }}
+                disabled={history.length === 0}
               >
-                {Object.keys(overrides).length > 0 ? "Simulating device" : "Simulate device"}
+                Undo
               </Button>
+              <span className="mdk-more-button">
+                <Button variant="secondary" ariaExpanded={moreOpen} ariaControls="more-tools" ariaLabel="More tools" onClick={() => setMoreOpen((v) => !v)}>
+                  <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>
+                    ⋯
+                  </span>
+                </Button>
+              </span>
+              <div id="more-tools" className="mdk-more-panel" data-open={moreOpen || undefined}>
+                <span className="mdk-only-narrow">
+                  <Button variant="ghost" onClick={() => closeMoreAfter(goHome)} ariaCurrent={atHome}>
+                    <HomeIcon />
+                    Home
+                  </Button>
+                </span>
+                <Button variant="ghost" ariaExpanded={showWhy} ariaControls="why-panel" onClick={() => closeMoreAfter(() => setShowWhy((v) => !v))}>
+                  Why this layout?
+                </Button>
+                <Button variant="ghost" ariaPressed={pinned} onClick={() => closeMoreAfter(() => setPinned(!pinned))}>
+                  {pinned ? "Layout pinned" : "Pin layout"}
+                </Button>
+                <Button
+                  variant="ghost"
+                  ariaExpanded={showSimulate}
+                  ariaControls="simulate-panel"
+                  onClick={() => closeMoreAfter(() => setShowSimulate((v) => !v))}
+                >
+                  {Object.keys(overrides).length > 0 ? "Simulating device" : "Simulate device"}
+                </Button>
+                {domain.tour ? (
+                  <Button variant="ghost" ariaExpanded={showTour} ariaControls="tour-panel" onClick={() => closeMoreAfter(() => setShowTour((v) => !v))}>
+                    60-second tour
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -295,6 +428,11 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
             className="flex flex-col"
             style={{ gap: "calc(var(--gap) / 2)" }}
           >
+            {firstVisit ? (
+              <p className="rounded-[var(--radius)]" style={{ fontSize: "var(--fs-small)", background: "var(--accent-tint)", color: "var(--accent-ink)", padding: "calc(var(--pad) / 2) calc(var(--pad) * 0.75)" }}>
+                <strong>New here?</strong> Type a task and the layout rebuilds around it.<span className="mdk-hide-narrow"> Try the challenge&apos;s own example below, or say it your way.</span>
+              </p>
+            ) : null}
             <label htmlFor="intent-input" className="font-medium" style={{ fontSize: "var(--fs-small)" }}>
               What are you trying to do?
             </label>
@@ -304,14 +442,24 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               </svg>
               <input
                 id="intent-input"
+                aria-describedby={previewText ? "intent-preview" : undefined}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={domain.placeholder}
                 className="min-w-[12rem] flex-1 rounded-[var(--radius)]"
                 style={{ ...controlStyle, background: "transparent", fontSize: "var(--fs)" }}
               />
-              <Button type="submit" variant="primary">
-                Rebuild interface
+              {shortcutHint ? (
+                <kbd
+                  aria-hidden="true"
+                  className="mdk-hide-narrow rounded border"
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 12, padding: "1px 6px", color: "var(--text-secondary)", borderColor: "var(--border)" }}
+                >
+                  {shortcutHint}
+                </kbd>
+              ) : null}
+              <Button type="submit" variant="primary" ariaLabel="Rebuild interface">
+                Rebuild<span className="mdk-hide-narrow">&nbsp;interface</span>
                 {rebuilt > 0 ? (
                   <span key={rebuilt} className="mdk-done" aria-hidden="true">
                     ✓
@@ -319,6 +467,11 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
                 ) : null}
               </Button>
             </div>
+            {previewText ? (
+              <p id="intent-preview" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+                <strong style={{ color: "var(--accent-ink)" }}>{previewText.lead}</strong> {previewText.body}
+              </p>
+            ) : null}
           </form>
 
           {(() => {
@@ -335,7 +488,7 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
             // On a narrow screen five chips would fill the first screen and push
             // the content out of sight, so they fold away behind one control.
             return plan.inputs.needs.situational.narrow ? (
-              <details>
+              <details ref={tasksFold}>
                 <summary
                   className="mdk-summary cursor-pointer font-medium"
                   style={{ minHeight: "var(--target)", display: "flex", alignItems: "center", fontSize: "var(--fs-small)" }}
@@ -353,6 +506,27 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
               </div>
             );
           })()}
+
+          {plan.drawer.length > 0 && plan.archetype !== "dashboard" ? (
+            // What this layout set aside, named where the eye already is. Each
+            // chip shares its panel's view-transition name, so during a morph a
+            // leaving panel visibly shrinks into its chip (and grows back out of
+            // it on Undo). Not on a phone: there the strip would push the task
+            // off the first screen, and the drawer below says the same thing.
+            <div className="mdk-hide-narrow flex flex-wrap items-center" style={{ gap: "6px", fontSize: "var(--fs-small)", color: "var(--text-secondary)" }}>
+              <span id="set-aside-label">Set aside for this task ({plan.drawer.length}):</span>
+              <ul aria-labelledby="set-aside-label" className="flex flex-wrap" style={{ gap: "6px" }}>
+                {plan.drawer.slice(0, SET_ASIDE_CHIPS).map((id) => (
+                  <li key={id} className="mdk-aside-chip" style={{ viewTransitionName: `mk-${id}` }}>
+                    {titleOf(id)}
+                  </li>
+                ))}
+                {plan.drawer.length > SET_ASIDE_CHIPS ? (
+                  <li className="mdk-aside-chip">+{plan.drawer.length - SET_ASIDE_CHIPS} more, listed below</li>
+                ) : null}
+              </ul>
+            </div>
+          ) : null}
 
           {clarify ? (
             <div role="status" className="rounded-[var(--radius)] border" style={{ borderColor: "var(--border)", padding: "calc(var(--pad) / 1.5)" }}>
@@ -518,3 +692,12 @@ export function Console({ domain = PAYMENTS_DOMAIN }: { domain?: Domain }) {
 }
 
 export type { ContextSnapshot };
+
+/** House outline for the Home button. Decorative: the word "Home" is the name. */
+function HomeIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" style={{ marginInlineEnd: 6 }}>
+      <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
+  );
+}

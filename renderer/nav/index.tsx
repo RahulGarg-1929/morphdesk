@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { Button, cx } from "@/ui/primitives";
-import { useTitleOf } from "../DomainContext";
+import { useStepNotes, useTitleOf } from "../DomainContext";
 import { prefersReducedMotion, pulse } from "@/ui/motion";
 
 /** Glide to a panel heading, put focus there and pulse the panel once. */
@@ -57,12 +57,46 @@ export function Sidebar({ plan }: NavProps) {
  * already says the position, so nothing is read twice.
  */
 export function TopTabs({ plan, activeStage, onStage }: NavProps) {
+  const notes = useStepNotes();
+  const rail = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const indicator = useRef<HTMLSpanElement>(null);
+  // One indicator slides to the current tab (CSS transition), instead of the
+  // highlight jumping. Written straight to the element: no extra render.
+  useLayoutEffect(() => {
+    const ul = list.current;
+    const box = rail.current;
+    const mark = indicator.current;
+    if (!ul || !box || !mark) return;
+    const place = () => {
+      const tab = ul.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!tab) return;
+      const a = tab.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      mark.style.transform = `translate(${a.left - b.left - box.clientLeft}px, ${a.top - b.top - box.clientTop}px)`;
+      mark.style.width = `${a.width}px`;
+      mark.style.height = `${a.height}px`;
+    };
+    place();
+    // First placement without animation; later ones slide.
+    const id = requestAnimationFrame(() => mark.setAttribute("data-ready", ""));
+    const ro = new ResizeObserver(place);
+    ro.observe(ul);
+    return () => {
+      cancelAnimationFrame(id);
+      ro.disconnect();
+    };
+  }, [activeStage, plan.id, notes]);
   return (
     <nav aria-label="Task steps">
-      <ul role="tablist" className="flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
+      <div ref={rail} className="mdk-tabrail relative">
+      <span ref={indicator} aria-hidden="true" className="mdk-tab-indicator" />
+      <ul ref={list} role="tablist" className="relative flex flex-wrap items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
         {plan.stages.map((stage, i) => {
           const current = i === activeStage;
           const done = i < activeStage;
+          // A finding is shown on the other steps, not the one on screen, whose panel already says it.
+          const note = current ? undefined : notes[stage.id];
           return (
             <li key={stage.id} role="presentation" className="flex items-center" style={{ gap: "calc(var(--gap) / 2)" }}>
               {i > 0 ? (
@@ -84,8 +118,9 @@ export function TopTabs({ plan, activeStage, onStage }: NavProps) {
                   fontSize: "var(--fs-small)",
                   gap: 8,
                   paddingInline: "calc(var(--pad) * 0.5) calc(var(--pad) * 1.1)",
-                  borderColor: current ? "var(--accent-solid)" : "var(--border)",
-                  background: current ? "var(--accent-tint)" : "var(--surface-1)",
+                  // The current tab is see-through: the sliding indicator behind it draws its fill and edge.
+                  borderColor: current ? "transparent" : "var(--border)",
+                  background: current ? "transparent" : "var(--surface-1)",
                   color: current ? "var(--accent-ink)" : "var(--text-primary)",
                 }}
               >
@@ -105,11 +140,22 @@ export function TopTabs({ plan, activeStage, onStage }: NavProps) {
                 </span>
                 <span className="mdk-visually-hidden">Step {i + 1}: </span>
                 {stage.title}
+                {note ? (
+                  <span
+                    className="font-normal"
+                    style={{ color: "var(--text-secondary)", borderInlineStart: "1px solid var(--border)", paddingInlineStart: 8 }}
+                  >
+                    {/* A real separator, so a screen reader hears "Root cause, Gateway timeout 72%". */}
+                    <span className="mdk-visually-hidden">, </span>
+                    {note}
+                  </span>
+                ) : null}
               </button>
             </li>
           );
         })}
       </ul>
+      </div>
     </nav>
   );
 }

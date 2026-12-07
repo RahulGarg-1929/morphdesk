@@ -56,6 +56,12 @@ export interface Domain extends DomainModel {
   useData: () => { status: "idle" | "loading" | "ready" | "error"; error?: string; load: () => Promise<void> | void };
   /** The guided tour, for domains that have one. */
   tour?: { investigate: { id: IntentId; text: string } };
+  /**
+   * Short findings shown on the step tabs, keyed by step id (for example the
+   * root cause once a failure is open), so the steps read as a trail of what
+   * was found. Optional; a hook so it can read the domain's own store.
+   */
+  useStepNotes?: () => Record<string, string>;
   /** Optional link to another console, shown after the content. */
   crossLink?: { href: string; label: string };
 }

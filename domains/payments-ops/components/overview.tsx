@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { Button, DataTable, EmptyState, Panel, StatTile, StatusBadge, type StatusTone } from "@/ui/primitives";
 import { ROWS_PER_DENSITY } from "@/ui/density";
 import { usePayments } from "../store";
-import { computeKpis, hourlyVolume, type HourBucket } from "../lib/analysis";
-import { clockUTC, money, percent, sinceLabel } from "../lib/format";
+import { computeKpis, dominantFailurePattern, hourlyVolume, type HourBucket } from "../lib/analysis";
+import { clockUTC, failureLabel, money, percent, sinceLabel } from "../lib/format";
 
 export type { ComponentProps } from "@/lib/domain";
 import type { ComponentProps } from "@/lib/domain";
@@ -29,7 +29,7 @@ export function KpiStrip() {
           at spacious density (found by the benchmark's reflow measurement). */}
       <div
         className="grid"
-        style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr))" }}
+        style={{ gap: "var(--gap)", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 11rem), 1fr))" }}
         data-testid="kpi-grid"
       >
         <StatTile
@@ -81,9 +81,18 @@ export function VolumeTrend({ density, preferTables }: ComponentProps) {
     () => (data ? hourlyVolume(data.transactions, data.now, hours) : []),
     [data, hours],
   );
+  // The incident window: from the hour the main failure pattern started. Drawn
+  // as a shaded band with a dashed start line, named in the legend and in the
+  // chart's text alternative. Only when there is a real pattern.
+  const pattern = useMemo(() => (data ? dominantFailurePattern(data.transactions) : null), [data]);
   if (!data) return null;
 
   const showTable = preferTables || asTable;
+  const patternStart = pattern ? Math.floor(Date.parse(pattern.since) / 3600_000) * 3600_000 : null;
+  const bandFrom = patternStart === null ? -1 : buckets.findIndex((b) => Date.parse(b.hour) >= patternStart);
+  const incident = pattern
+    ? `${pattern.gateway} ${failureLabel(pattern.code).toLowerCase()}s on BIN ${pattern.issuerBin} since ${clockUTC(pattern.since)}`
+    : null;
   const max = Math.max(1, ...buckets.map((b) => b.successful + b.failed));
   const W = 720;
   const H = 200;
@@ -94,7 +103,9 @@ export function VolumeTrend({ density, preferTables }: ComponentProps) {
   const barW = Math.max(6, Math.min(20, slot - 8));
   const totalFailed = buckets.reduce((s, b) => s + b.failed, 0);
   const totalOk = buckets.reduce((s, b) => s + b.successful, 0);
-  const summary = `Stacked bar chart of transaction volume for the last ${buckets.length} hours. ${totalOk} successful and ${totalFailed} failed in total. Peak hour volume ${max}.`;
+  const summary =
+    `Stacked bar chart of transaction volume for the last ${buckets.length} hours. ${totalOk} successful and ${totalFailed} failed in total. Peak hour volume ${max}.` +
+    (incident && bandFrom >= 0 ? ` Shaded from ${buckets[bandFrom].label}:00: incident, ${incident}.` : "");
 
   return (
     <Panel
@@ -120,6 +131,18 @@ export function VolumeTrend({ density, preferTables }: ComponentProps) {
             <span style={{ color: "var(--text-secondary)" }}>{s.label}</span>
           </li>
         ))}
+        {incident && bandFrom >= 0 && !showTable ? (
+          <li className="inline-flex items-center gap-1.5" style={{ fontSize: "var(--fs-small)" }}>
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-3.5"
+              style={{ background: "color-mix(in srgb, var(--status-critical) 14%, transparent)", borderInlineStart: "2px dashed var(--status-critical)" }}
+            />
+            <span className="font-medium" style={{ color: "var(--status-critical-ink)" }}>
+              Incident: {incident}
+            </span>
+          </li>
+        ) : null}
       </ul>
 
       {showTable ? (
@@ -145,6 +168,26 @@ export function VolumeTrend({ density, preferTables }: ComponentProps) {
               );
             })}
             <line x1={padL} x2={W} y1={H - padB} y2={H - padB} stroke="var(--axis)" strokeWidth="1" />
+            {bandFrom >= 0 ? (
+              <g aria-hidden="true">
+                <rect
+                  x={padL + bandFrom * slot}
+                  y={0}
+                  width={W - (padL + bandFrom * slot)}
+                  height={H - padB}
+                  fill="color-mix(in srgb, var(--status-critical) 9%, transparent)"
+                />
+                <line
+                  x1={padL + bandFrom * slot}
+                  x2={padL + bandFrom * slot}
+                  y1={0}
+                  y2={H - padB}
+                  stroke="var(--status-critical)"
+                  strokeWidth="1.5"
+                  strokeDasharray="4 3"
+                />
+              </g>
+            ) : null}
 
             {buckets.map((b, i) => {
               const plotH = H - padB - 8;

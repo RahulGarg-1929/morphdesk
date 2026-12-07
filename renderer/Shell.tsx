@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { LayoutPlan } from "@/lib/schema";
 import { STAGE_VIEWS } from "./archetypes";
 import { NAV_VIEWS } from "./nav";
@@ -36,6 +36,15 @@ export function Shell({
   if (track.planId !== plan.id || track.stage !== activeStage) {
     setTrack({ planId: plan.id, stage: activeStage, entering: track.planId === plan.id });
   }
+
+  // The first-paint "settle" animation (globals.css) runs only until the shell
+  // has been up for a moment; later morphs and step changes have their own.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      document.documentElement.dataset.settled = "";
+    }, 900);
+    return () => window.clearTimeout(id);
+  }, []);
 
   const StageView = STAGE_VIEWS[plan.archetype];
   const Nav = NAV_VIEWS[plan.nav];

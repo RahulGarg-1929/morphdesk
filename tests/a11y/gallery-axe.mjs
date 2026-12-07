@@ -16,6 +16,13 @@ const { chromium } = require("playwright");
 const AXE_PATH = require.resolve("axe-core/axe.min.js");
 const BASE = process.argv[2] ?? "http://localhost:3123";
 
+/** Header tools fold into "More tools" on a phone; open it first when it is there. */
+async function openTool(page, name) {
+  const more = page.getByRole("button", { name: "More tools" });
+  if (await more.isVisible().catch(() => false)) await more.click();
+  await page.getByRole("button", { name }).click();
+}
+
 /** Console states worth scanning: each is a structurally different layout. */
 const CONSOLE_CASES = [
   { name: "console · overview (dashboard)", chip: "Show me everything", viewport: { width: 1440, height: 900 }, dark: false },
@@ -155,17 +162,17 @@ for (const testCase of CONSOLE_CASES) {
     await page.waitForTimeout(300);
   }
   if (testCase.openTour) {
-    await page.getByRole("button", { name: "60-second tour" }).click();
+    await openTool(page, "60-second tour");
     await page.waitForSelector("#tour-panel");
   }
   if (testCase.openWhy) {
-    await page.getByRole("button", { name: "Why this layout?" }).click();
+    await openTool(page, "Why this layout?");
     await page.getByRole("button", { name: "Why not?" }).click();
     await page.locator("#why-panel details summary").click();
     await page.waitForSelector("#why-panel pre");
   }
   if (testCase.simulateWidth) {
-    await page.getByRole("button", { name: "Simulate device" }).click();
+    await openTool(page, "Simulate device");
     await page.selectOption("#sim-width", testCase.simulateWidth);
     await page.waitForSelector("[data-proposal]", { timeout: 5_000 });
   }

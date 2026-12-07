@@ -8,7 +8,7 @@ import { BACK_TRIGGER, BACK_WINDOW_MS, recentBacks, type BackTracker } from "@/l
 import { stanceOf, tallyOf, type PrefMemory, type SuggestionCause } from "@/lib/prefs/memory";
 import type { IntentId } from "@/lib/schema";
 import { Button, controlStyle } from "@/ui/primitives";
-import { readTheme, writeTheme, type ThemeChoice } from "@/ui/theme";
+import { readLook, readTheme, withCrossFade, writeLook, writeTheme, type LookChoice, type ThemeChoice } from "@/ui/theme";
 
 export type Overrides = NonNullable<ContextSnapshot["overrides"]>;
 
@@ -82,6 +82,7 @@ export function SimulatePanel({
   // The panel only ever renders in the browser (the console waits for a real
   // device reading), so reading <html> here is safe.
   const [theme, setTheme] = useState<ThemeChoice>(readTheme);
+  const [look, setLook] = useState<LookChoice>(readLook);
 
   const widthValue = overrides.viewport ? String(overrides.viewport.w) : "device";
   const zoomValue = overrides.zoom ? String(overrides.zoom) : "device";
@@ -169,7 +170,7 @@ export function SimulatePanel({
             value={theme}
             onChange={(e) => {
               const next = e.target.value as ThemeChoice;
-              writeTheme(next);
+              withCrossFade(() => writeTheme(next));
               setTheme(next);
             }}
             style={controlStyle}
@@ -178,6 +179,23 @@ export function SimulatePanel({
             <option value="system">This device&apos;s setting</option>
             <option value="light">Light</option>
             <option value="dark">Dark</option>
+          </select>
+        </Field>
+
+        <Field id="sim-look" label="Style">
+          <select
+            id="sim-look"
+            value={look}
+            onChange={(e) => {
+              const next = e.target.value as LookChoice;
+              withCrossFade(() => writeLook(next));
+              setLook(next);
+            }}
+            style={controlStyle}
+            className="w-full rounded-[var(--radius)] border"
+          >
+            <option value="glass">Glass</option>
+            <option value="ledger">Ledger (paper and graphite)</option>
           </select>
         </Field>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/primitives";
 import type { Check, ContractResult } from "@/lib/planner/validate";
 
@@ -8,15 +8,44 @@ import type { Check, ContractResult } from "@/lib/planner/validate";
  * The Morph Contract badge. Counts only rules that actually ran, so it can
  * never overstate: I10 appears once there is something to undo.
  */
-export function ContractBadge({ contract, extra }: { contract: ContractResult; extra?: Check | null }) {
+export function ContractBadge({ contract, extra, planId }: { contract: ContractResult; extra?: Check | null; planId?: string }) {
   const [open, setOpen] = useState(false);
   const checks = extra ? [...contract.checks, extra] : contract.checks;
   const passed = checks.filter((c) => c.ok).length;
   const ok = passed === checks.length;
+  const root = useRef<HTMLDivElement>(null);
+  const shown = useCountUp(passed, planId);
+
+  // A disclosure: Escape or a click elsewhere closes it, and Escape returns
+  // focus to the badge (it used to stay open over the page).
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      root.current?.querySelector("button")?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
 
   return (
-    <div className="relative">
-      <Button variant={ok ? "good" : "bad"} onClick={() => setOpen((v) => !v)} ariaPressed={open}>
+    <div ref={root} className="relative">
+      <Button
+        variant={ok ? "good" : "bad"}
+        onClick={() => setOpen((v) => !v)}
+        ariaExpanded={open}
+        ariaControls="contract-panel"
+        // The words "safety checks" are hidden on a phone; the name keeps them.
+        ariaLabel={`${passed}/${checks.length} safety checks`}
+      >
         <span
           aria-hidden="true"
           className="inline-flex items-center justify-center rounded-full"
@@ -25,11 +54,17 @@ export function ContractBadge({ contract, extra }: { contract: ContractResult; e
           <span style={{ color: ok ? "var(--status-good-tint)" : "var(--status-critical-tint)" }}>{ok ? "✓" : "✕"}</span>
         </span>
         <span style={{ marginInlineStart: 6 }}>
-          {passed}/{checks.length} safety checks
+          {/* Counts up when a new layout lands, as if each check ticks off.
+              Visual only: the button's name always carries the real count. */}
+          <span aria-hidden="true" style={{ fontVariantNumeric: "tabular-nums" }}>
+            {shown}/{checks.length}
+          </span>
+          <span className="mdk-hide-narrow"> safety checks</span>
         </span>
       </Button>
       {open ? (
         <div
+          id="contract-panel"
           className="mdk-raised mdk-reveal absolute right-0 z-20 origin-top-right mt-2 w-[min(28rem,90vw)] rounded-[calc(var(--radius)+4px)] border"
           style={{ background: "var(--surface-1)", borderColor: "transparent", padding: "var(--pad)" }}
         >
@@ -58,4 +93,30 @@ export function ContractBadge({ contract, extra }: { contract: ContractResult; e
       ) : null}
     </div>
   );
+}
+
+/**
+ * Animates a number from 0 up to `target` whenever the target changes or a
+ * new layout lands (~450 ms). Shows the target at once under reduced motion.
+ * The real number is never hidden from assistive technology: callers put it
+ * in the accessible name and mark this display aria-hidden.
+ */
+function useCountUp(target: number, planKey: string | undefined) {
+  const [shown, setShown] = useState(target);
+  useEffect(() => {
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+      document.querySelector("[data-motion='reduced']") !== null;
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      // rAF stamps the frame start, which can precede `start`: clamp at 0.
+      const t = reduced ? 1 : Math.min(1, Math.max(0, (now - start) / 450));
+      setShown(Math.round(target * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, planKey]);
+  return shown;
 }

@@ -23,9 +23,13 @@
   --shadow-card: 0 1px 0 rgba(28, 27, 24, 0.04), 0 1px 3px rgba(28, 27, 24, 0.07), 0 6px 16px -8px rgba(28, 27, 24, 0.12);
   --shadow-raised: 0 4px 8px -2px rgba(28, 27, 24, 0.08), 0 20px 40px -12px rgba(28, 27, 24, 0.22);
 
-  /* Chart series: validated for CVD and contrast in both modes. */
-  --series-1: #257de0; /* successful */
-  --series-2: #ec4647; /* failed */
+  /* Chart series. Successful volume is a quiet teal-grey and failures a strong
+     red, so the eye goes to failure. Contrast on the card: 3.6:1 and 5.5:1;
+     the two differ in lightness too (1.55:1) and are separated by a 2px gap,
+     so they stay apart without hue. --bar-muted is for ranks below the top. */
+  --series-1: #6f8c86; /* successful */
+  --series-2: #c42b2c; /* failed */
+  --bar-muted: #7d796f;
   --seq-500: #2370cd;
   --seq-250: #84b9f3;
 
@@ -85,8 +89,9 @@
     --focus: #5fd4c4;
     --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
     --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
-    --series-1: #338ced;
-    --series-2: #eb6263;
+    --series-1: #6e8a84;
+    --series-2: #f07a7b;
+    --bar-muted: #7b8088;
     --seq-500: #338ced;
     --seq-250: #1b64be;
     /* Inverted on dark: graphite ink on teal is 10.6:1. */
@@ -117,8 +122,9 @@
   --focus: #5fd4c4;
   --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 2px rgba(0, 0, 0, 0.45), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
   --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -10px rgba(0, 0, 0, 0.7);
-  --series-1: #338ced;
-  --series-2: #eb6263;
+  --series-1: #6e8a84;
+  --series-2: #f07a7b;
+  --bar-muted: #7b8088;
   --seq-500: #338ced;
   --seq-250: #1b64be;
   /* Inverted on dark: graphite ink on teal is 10.6:1. */
@@ -576,6 +582,44 @@ td.tabular-nums,
     transform: scale(0.97);
   }
 }
+/* Set-aside chips (header). A panel leaving the layout shares its name with
+   one of these, so its group flies from the panel's box to the chip's box.
+   The image pair clips, so the shrinking panel never spills past the chip;
+   the panel image fades out early and the chip fades in late. */
+.mdk-aside-chip {
+  view-transition-class: mk-chip;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 10px;
+  background: var(--surface-2, var(--surface-1));
+  color: var(--text-primary, inherit);
+}
+::view-transition-group(*.mk-chip) {
+  animation-duration: 520ms;
+}
+::view-transition-image-pair(*.mk-chip) {
+  overflow: hidden;
+  border-radius: 12px;
+}
+::view-transition-old(*.mk-chip) {
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+  animation: mdk-vt-chip-out 520ms var(--ease-out) both;
+}
+::view-transition-new(*.mk-chip) {
+  height: 100%;
+  animation: mdk-vt-chip-in 520ms var(--ease-out) both;
+}
+@keyframes mdk-vt-chip-out {
+  0% { opacity: 1; }
+  60% { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+@keyframes mdk-vt-chip-in {
+  0%, 55% { opacity: 0; }
+  100% { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -599,4 +643,572 @@ summary.mdk-summary::before {
 }
 details[open] > summary.mdk-summary::before {
   content: "▾" / "";
+}
+
+/* ---- Tables on narrow panels -------------------------------------------- */
+/* Below 28rem of panel width (a phone) a table's rows become stacked cards:
+   each cell shows its column name above its value, and the row action spans
+   the card. No sideways scrolling, no clipped Amount column (found on a real
+   phone, Dec 7). Wide panels keep the ordinary table. The cell labels are
+   aria-hidden; screen readers keep the real header association. */
+.mdk-cell-label {
+  display: none;
+}
+.mdk-table-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 28rem) {
+  .mdk-table,
+  .mdk-table tbody,
+  .mdk-table td {
+    display: block;
+  }
+  .mdk-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mdk-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+    padding-block: calc(var(--pad) / 2);
+    border-bottom: 1px solid var(--border);
+  }
+  .mdk-table td {
+    border: 0 !important;
+    padding: 0 !important;
+    text-align: left !important;
+    min-width: 0;
+  }
+  .mdk-table .mdk-cell-label {
+    display: block;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+  }
+  .mdk-table td.mdk-cell-action {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---- Phone header -------------------------------------------------------- */
+/* Below 640 px the header is one row: logo, contract badge, Undo and a More
+   button that opens the other tools. On wider screens the More button is
+   hidden and the tools sit inline. Hidden with display:none, so a hidden
+   control is also out of the tab order and the accessibility tree. */
+.mdk-more-button {
+  display: none;
+}
+@media (max-width: 639px) {
+  .mdk-hide-narrow {
+    display: none;
+  }
+  .mdk-vh-narrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .mdk-more-button {
+    display: inline-flex;
+  }
+  .mdk-more-panel {
+    display: none;
+  }
+  .mdk-more-panel[data-open] {
+    display: flex;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 15rem;
+    padding: 6px;
+    border-radius: calc(var(--radius) + 4px);
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgb(0 0 0 / 0.16);
+  }
+  .mdk-more-panel[data-open] > * {
+    justify-content: flex-start;
+  }
+}
+@media (min-width: 640px) {
+  .mdk-more-panel {
+    display: contents;
+  }
+}
+
+/* ---- Glass look (default) ------------------------------------------------
+   The default style, set by data-look="glass" on <html>; "Ledger" in Simulate > Style removes it.
+   Frosted cards over a soft colour field, each step a clearly bounded section.
+   Contrast holds without the blur: cards are at least 78% opaque over a pale
+   field, so text is measured against near-solid colour. Users who ask for
+   less transparency, or raised contrast, get solid cards. */
+:root[data-look="glass"] {
+  --glass-card: rgba(255, 255, 255, 0.8);
+  --glass-tray: rgba(255, 255, 255, 0.42);
+  --glass-edge: rgba(255, 255, 255, 0.9);
+  --glass-line: rgba(24, 24, 27, 0.08);
+  --glass-blur: blur(20px) saturate(1.7);
+  --glass-btn: rgba(255, 255, 255, 0.85);
+  --glass-well: rgba(244, 244, 245, 0.7);
+  --glass-hover: rgba(24, 24, 27, 0.03);
+  --glass-field: rgba(255, 255, 255, 0.72);
+  --font-display: "Inter Variable", system-ui, sans-serif;
+  --font-system: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --surface-1: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #e9e9ec;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --border: rgba(24, 24, 27, 0.09);
+  --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.05), 0 8px 24px -12px rgba(24, 24, 27, 0.18);
+  --shadow-raised: 0 2px 6px rgba(24, 24, 27, 0.06), 0 24px 48px -16px rgba(24, 24, 27, 0.28);
+}
+:root[data-look="glass"][data-theme="dark"] {
+  --glass-card: rgba(24, 24, 27, 0.78);
+  --glass-tray: rgba(39, 39, 42, 0.38);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-line: rgba(255, 255, 255, 0.08);
+  --glass-btn: rgba(39, 39, 42, 0.6);
+  --glass-well: rgba(255, 255, 255, 0.04);
+  --glass-hover: rgba(255, 255, 255, 0.04);
+  --glass-field: rgba(9, 9, 11, 0.55);
+  --surface-1: #18181b;
+  --surface-2: #0b0b0d;
+  --surface-3: #27272a;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --border: rgba(255, 255, 255, 0.1);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="glass"]:not([data-theme="light"]) {
+    --glass-card: rgba(24, 24, 27, 0.78);
+    --glass-tray: rgba(39, 39, 42, 0.38);
+    --glass-edge: rgba(255, 255, 255, 0.1);
+    --glass-line: rgba(255, 255, 255, 0.08);
+    --glass-btn: rgba(39, 39, 42, 0.6);
+    --glass-well: rgba(255, 255, 255, 0.04);
+    --glass-hover: rgba(255, 255, 255, 0.04);
+    --glass-field: rgba(9, 9, 11, 0.55);
+  --glass-btn: rgba(39, 39, 42, 0.6);
+  --glass-well: rgba(255, 255, 255, 0.04);
+  --glass-hover: rgba(255, 255, 255, 0.04);
+  --glass-field: rgba(9, 9, 11, 0.55);
+    --surface-1: #18181b;
+    --surface-2: #0b0b0d;
+    --surface-3: #27272a;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --border: rgba(255, 255, 255, 0.1);
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+    --shadow-raised: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 24px 48px -16px rgba(0, 0, 0, 0.8);
+  }
+}
+
+/* The colour field behind the glass: three soft washes, fixed, pale enough
+   that no text ever sits on a saturated colour. */
+:root[data-look="glass"] body {
+  background:
+    radial-gradient(48rem 36rem at 4% 0%, rgba(45, 212, 191, 0.38), transparent 62%),
+    radial-gradient(44rem 34rem at 100% 6%, rgba(129, 140, 248, 0.36), transparent 62%),
+    radial-gradient(52rem 38rem at 60% 100%, rgba(244, 114, 182, 0.26), transparent 62%),
+    radial-gradient(30rem 24rem at 30% 55%, rgba(56, 189, 248, 0.16), transparent 70%),
+    var(--surface-2);
+  background-attachment: fixed;
+}
+:root[data-look="glass"][data-theme="dark"] body {
+  background:
+    radial-gradient(48rem 36rem at 4% 0%, rgba(20, 184, 166, 0.28), transparent 62%),
+    radial-gradient(44rem 34rem at 100% 6%, rgba(99, 102, 241, 0.3), transparent 62%),
+    radial-gradient(52rem 38rem at 60% 100%, rgba(219, 39, 119, 0.18), transparent 62%),
+    var(--surface-2);
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="glass"]:not([data-theme="light"]) body {
+    background:
+      radial-gradient(48rem 36rem at 4% 0%, rgba(20, 184, 166, 0.28), transparent 62%),
+      radial-gradient(44rem 34rem at 100% 6%, rgba(99, 102, 241, 0.3), transparent 62%),
+      radial-gradient(52rem 38rem at 60% 100%, rgba(219, 39, 119, 0.18), transparent 62%),
+      var(--surface-2);
+    background-attachment: fixed;
+  }
+}
+
+/* Cards: frosted, with a bright top edge like a pane of glass. Only the
+   layers that sit directly on the colour field blur it (header, nav, step
+   trays, pop-overs); a card inside a tray is already over frosted glass, and a
+   second blur there costs frame time (it tripled the time a layout change
+   took to start) for no visible difference. */
+:root[data-look="glass"] .mdk-panel,
+:root[data-look="glass"] .mdk-raised {
+  background: var(--glass-card) !important;
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 16px !important;
+}
+:root[data-look="glass"] .mdk-raised,
+:root[data-look="glass"] aside > [data-morph-host] .mdk-panel {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* The header becomes a floating glass card. Not sticky: it is tall enough
+   that pinning it would hide a third of a laptop screen and could cover the
+   focused control (WCAG 2.4.11). */
+:root[data-look="glass"] [data-plan] > header {
+  margin: 12px auto 0;
+  width: calc(100% - 24px);
+  max-width: calc(80rem - 16px);
+  border: 1px solid var(--glass-edge) !important;
+  border-radius: 20px;
+  background: var(--glass-card) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--shadow-card);
+}
+:root[data-look="glass"] .mdk-brandbar {
+  display: none;
+}
+:root[data-look="glass"] .mdk-command {
+  background: var(--glass-field);
+  border-radius: 14px;
+}
+
+/* Navigation as glass: the section list is a card, the step tabs a pill rail. */
+:root[data-look="glass"] nav[aria-label="Sections"] {
+  background: var(--glass-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: var(--shadow-card);
+}
+:root[data-look="glass"] nav[aria-label="Task steps"] > .mdk-tabrail {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--glass-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  padding: 6px;
+  box-shadow: var(--shadow-card);
+}
+:root[data-look="glass"] section[aria-labelledby="drawer-heading"] {
+  background: var(--glass-tray) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px dashed var(--glass-edge) !important;
+  border-radius: 18px !important;
+}
+
+/* Each step is its own tray: a lighter pane that bounds the panels inside it,
+   so sections read as separate places without heavy lines. */
+:root[data-look="glass"] #morph-main > section {
+  background: var(--glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge);
+  border-radius: 22px;
+  padding: calc(var(--pad) * 1.25);
+}
+:root[data-look="glass"] #morph-main > section > h2,
+:root[data-look="glass"] #morph-main > section > div > h2 {
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* Inset tiles (KPIs, callouts) sit on the card as quiet wells. */
+:root[data-look="glass"] .mdk-inset {
+  background: var(--glass-well);
+}
+
+/* Solid fallbacks: asked for less transparency, raised contrast, or a
+   browser without backdrop-filter. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-look="glass"] .mdk-panel,
+  :root[data-look="glass"] .mdk-raised,
+  :root[data-look="glass"] [data-plan] > header,
+  :root[data-look="glass"] #morph-main > section {
+    background: var(--surface-1) !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-look="glass"] .mdk-panel,
+  :root[data-look="glass"] .mdk-raised,
+  :root[data-look="glass"] [data-plan] > header {
+    background: var(--surface-1) !important;
+  }
+}
+:root[data-look="glass"] [data-contrast="high"] .mdk-panel,
+:root[data-look="glass"] [data-contrast="high"] #morph-main > section {
+  background: var(--surface-1) !important;
+  backdrop-filter: none;
+}
+/* On a phone the tray keeps its edge but gives the panels the width back. */
+@media (max-width: 639px) {
+  :root[data-look="glass"] [data-plan] > header {
+    margin-top: 8px;
+    width: calc(100% - 16px);
+    border-radius: 16px;
+  }
+  :root[data-look="glass"] #morph-main > section {
+    padding: 6px;
+    border-radius: 18px;
+  }
+}
+:root[data-look="glass"] nav.sticky.bottom-0 {
+  background: var(--glass-card) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-color: var(--glass-line) !important;
+}
+
+/* shadcn-style neutrals for the Glass look: near-black primary in light,
+   near-white in dark; teal stays only as the focus ring. Ratios: #fafafa on
+   #18181b 17.7:1; #18181b on #fafafa 17.7:1. */
+:root[data-look="glass"] {
+  --accent-solid: #18181b;
+  --accent-on: #fafafa;
+  --accent-tint: rgba(24, 24, 27, 0.06);
+  --accent-ink: #18181b;
+  --focus: #0d9488;
+  --control-border: #8b8b94; /* 3.4:1 on white: fields keep a visible edge (1.4.11) */
+}
+:root[data-look="glass"][data-theme="dark"] {
+  --accent-solid: #fafafa;
+  --accent-on: #18181b;
+  --accent-tint: rgba(255, 255, 255, 0.08);
+  --accent-ink: #fafafa;
+  --focus: #5eead4;
+  --control-border: #71717a;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-look="glass"]:not([data-theme="light"]) {
+    --accent-solid: #fafafa;
+    --accent-on: #18181b;
+    --accent-tint: rgba(255, 255, 255, 0.08);
+    --accent-ink: #fafafa;
+    --focus: #5eead4;
+    --control-border: #71717a;
+  }
+}
+:root[data-look="glass"] .mdk-btn-secondary {
+  background: var(--glass-btn);
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06);
+}
+:root[data-look="glass"] .mdk-btn-primary {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
+:root[data-look="glass"] .mdk-table thead th {
+  background: transparent;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  font-size: var(--fs-small);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+}
+:root[data-look="glass"] .mdk-table tbody tr:hover {
+  background: var(--glass-hover);
+}
+:root[data-look="glass"] .mdk-aside-chip {
+  background: var(--glass-btn);
+}
+
+
+/* ---- Motion pass ------------------------------------------------------------
+   One feel everywhere: things respond the moment they are touched, move with a
+   soft spring, and never take longer than ~400 ms. Everything here is off under
+   reduced motion (see the block at the end). */
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+
+/* Buttons: lift a hair on hover, press in on click, spring back on release. */
+.mdk-btn {
+  transition:
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    color 180ms var(--ease-out),
+    transform 260ms var(--ease-spring);
+}
+@media (hover: hover) {
+  .mdk-btn:where(.mdk-btn-secondary, .mdk-btn-primary):hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  :root[data-look="glass"] .mdk-btn-secondary:hover:not(:disabled) {
+    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.06), 0 6px 14px -8px rgba(24, 24, 27, 0.3);
+  }
+}
+.mdk-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+/* Focus ring eases in rather than snapping. */
+:focus-visible {
+  transition: outline-offset 160ms var(--ease-out), outline-color 160ms var(--ease-out);
+}
+
+/* Step tabs: one indicator slides from step to step (drawn behind the tabs). */
+.mdk-tabrail {
+  width: fit-content;
+  max-width: 100%;
+}
+.mdk-tab-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-solid);
+  pointer-events: none;
+  transition:
+    transform 380ms var(--ease-spring),
+    width 380ms var(--ease-spring),
+    height 380ms var(--ease-spring);
+}
+.mdk-tab-indicator:not([data-ready]) {
+  transition: none;
+}
+ul[role="tablist"] > li {
+  position: relative;
+  z-index: 1;
+}
+ul[role="tablist"] > li > span[aria-hidden="true"] {
+  transition: background-color 380ms var(--ease-out);
+}
+ul[role="tablist"] button[role="tab"] > span[aria-hidden="true"] {
+  transition: background-color 260ms var(--ease-out), color 260ms var(--ease-out), transform 260ms var(--ease-spring);
+}
+ul[role="tablist"] button[role="tab"][aria-selected="true"] > span[aria-hidden="true"] {
+  transform: scale(1.08);
+}
+
+/* Menus open from their button. */
+.mdk-more-panel[data-open] {
+  animation: mdk-reveal var(--dur-mid) var(--ease-spring);
+  transform-origin: top right;
+}
+
+/* Table rows: selection and hover fade rather than flick. */
+.mdk-table tbody tr {
+  transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+}
+
+/* First paint: the header, then the sections, settle in one after another. */
+html:not([data-settled]) [data-plan] > header {
+  animation: mdk-settle 420ms var(--ease-out) both;
+}
+html:not([data-settled]) :is(#morph-main > section, nav[aria-label="Sections"], nav[aria-label="Task steps"]) {
+  animation: mdk-settle 460ms var(--ease-out) 70ms both;
+}
+html:not([data-settled]) #morph-main > section:nth-of-type(2) {
+  animation-delay: 120ms;
+}
+html:not([data-settled]) #morph-main > section:nth-of-type(n + 3) {
+  animation-delay: 170ms;
+}
+@keyframes mdk-settle {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* A theme or style switch cross-fades (View Transitions, where supported). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mdk-btn,
+  .mdk-tab-indicator,
+  .mdk-table tbody tr,
+  :focus-visible {
+    transition: none !important;
+  }
+  .mdk-btn:hover,
+  .mdk-btn:active {
+    transform: none !important;
+  }
+  [data-plan] > header,
+  #morph-main > section,
+  nav[aria-label="Sections"],
+  nav[aria-label="Task steps"],
+  .mdk-more-panel[data-open] {
+    animation: none !important;
+  }
+}
+[data-motion="reduced"] .mdk-btn,
+[data-motion="reduced"] .mdk-tab-indicator {
+  transition: none !important;
+}
+[data-motion="reduced"],
+[data-motion="reduced"] > header,
+[data-motion="reduced"] #morph-main > section,
+[data-motion="reduced"] nav {
+  animation: none !important;
+}
+
+/* Logo as a home shortcut: no button chrome, a small lift on hover. */
+.mdk-logo-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Pointer target follows the density's target size like every other control. */
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: transform 260ms var(--ease-spring);
+}
+@media (hover: hover) {
+  .mdk-logo-home:hover {
+    transform: translateY(-1px) scale(1.04);
+  }
+}
+.mdk-logo-home:active {
+  transform: scale(0.95);
+  transition-duration: 80ms;
+}
+/* Shown only where the More menu exists (phones). */
+.mdk-only-narrow {
+  display: none;
+}
+@media (max-width: 639px) {
+  .mdk-only-narrow {
+    display: contents;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mdk-logo-home {
+    transition: none;
+  }
+  .mdk-logo-home:hover,
+  .mdk-logo-home:active {
+    transform: none;
+  }
 }

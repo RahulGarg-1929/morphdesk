@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { generateData } from "@/domains/payments-ops/data/seed";
 import {
   computeKpis,
+  dominantFailurePattern,
   failureBreakdown,
   hourlyVolume,
   relatedFailures,
@@ -108,5 +109,40 @@ describe("toCsv", () => {
   });
   it("returns an empty string for no rows", () => {
     expect(toCsv([])).toBe("");
+  });
+});
+
+describe("dominantFailurePattern", () => {
+  const fail = (id: string, ts: string, over: Partial<Transaction> = {}) =>
+    tx({ id, ts, status: "failed", failureCode: "TIMEOUT", ...over });
+
+  it("finds the biggest reason x gateway x BIN group, its start and its newest failure", () => {
+    const list = [
+      fail("a", "2026-12-03T09:00:00.000Z"),
+      fail("b", "2026-12-03T11:00:00.000Z"),
+      fail("c", "2026-12-03T10:00:00.000Z"),
+      fail("d", "2026-12-03T10:30:00.000Z"),
+      fail("e", "2026-12-03T10:40:00.000Z"),
+      fail("f", "2026-12-03T10:50:00.000Z", { failureCode: "ISSUER_DECLINE" }),
+      tx({ id: "g", status: "success" }),
+    ];
+    const p = dominantFailurePattern(list);
+    expect(p).not.toBeNull();
+    expect(p).toMatchObject({ code: "TIMEOUT", gateway: "NovaPay", issuerBin: "411111", count: 5, total: 6, latestId: "b" });
+    expect(p!.since).toBe("2026-12-03T09:00:00.000Z");
+    expect(Math.round(p!.share)).toBe(83);
+  });
+
+  it("reports nothing when failures are spread thin (no false incident)", () => {
+    const codes = ["TIMEOUT", "ISSUER_DECLINE", "FRAUD_RULE", "3DS_FAILED", "INSUFFICIENT_FUNDS"] as const;
+    const list = codes.flatMap((c, i) => [0, 1].map((j) => fail(`${i}${j}`, "2026-12-03T10:00:00.000Z", { failureCode: c })));
+    expect(dominantFailurePattern(list)).toBeNull();
+    expect(dominantFailurePattern([])).toBeNull();
+  });
+
+  it("finds the seeded NovaPay incident in generated data", () => {
+    const recent = [...data.transactions].sort((a, b) => (a.ts < b.ts ? 1 : -1)).slice(0, 500);
+    const p = dominantFailurePattern(recent);
+    expect(p).toMatchObject({ code: "TIMEOUT", gateway: "NovaPay", issuerBin: "524891" });
   });
 });
