@@ -171,8 +171,9 @@ diff, why-not with bring-back, benchmark against a fair baseline, 60-second
 tour, README and submission kit.
 
 Deliberately **not** built, and disclosed as such: the optional LLM intent path,
-rage-click / mis-tap / dwell detectors (going back is live since 7 Dec), golden plan tests, a second domain, the voice renderer.
-Do not start any of them now.
+rage-click / mis-tap / dwell detectors (going back is live since 7 Dec), the voice renderer.
+Built after this list was first written (7 Dec): golden plan tests and a second domain (`/claims`).
+Do not start any of the unbuilt ones now.
 
 ### Screen-reader findings, 5 Dec (NVDA + Brave, live site)
 
@@ -200,7 +201,7 @@ feels the problem most.
 
 ---
 
-## 7. What is left
+## 7. What is left (as written on 5 Dec; AGENTS.md section 9 has the current state)
 
 1. Confirm the four screen-reader fixes with NVDA.
 2. Real-device phone test (currently only emulated — the README says so).

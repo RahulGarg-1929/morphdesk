@@ -81,7 +81,7 @@ function PatternCallout({ pattern }: { pattern: FailurePattern }) {
         </p>
         <p aria-live="polite" style={{ fontSize: "var(--fs-small)", color: "var(--text-secondary)", marginTop: 2 }}>
           {following
-            ? `Following ${pattern.latestId}, the latest of them. Root cause, Related events and Resolution now show it.`
+            ? `Following ${pattern.latestId}, the latest of them: Root cause, Related events and Resolution show it. Investigate any other row to follow that one instead.`
             : `${percent(pattern.share, 0)} of all failures in the window.`}
         </p>
       </div>
@@ -104,7 +104,7 @@ export function FailedTxTable({ density }: ComponentProps) {
     [failed, gateway],
   );
   const limit = ROWS_PER_DENSITY[density];
-  const rows = showAll ? filtered.slice(0, 50) : filtered.slice(0, limit);
+  const rows = showAll ? filtered : filtered.slice(0, limit);
   const pattern = useFailurePattern();
 
   return (
@@ -150,7 +150,7 @@ export function FailedTxTable({ density }: ComponentProps) {
       />
       {filtered.length > limit ? (
         <Button variant="quiet" onClick={() => setShowAll((v) => !v)} ariaPressed={showAll}>
-          {showAll ? `Show top ${limit}` : `Show more (${Math.min(filtered.length, 50) - limit} more)`}
+          {showAll ? `Show top ${limit}` : `Show all ${filtered.length}`}
         </Button>
       ) : null}
     </Panel>

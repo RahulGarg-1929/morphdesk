@@ -83,7 +83,6 @@ export const INTENTS: IntentDef[] = [
     flow: [
       { id: "queue", title: "Open disputes", components: ["disputes-queue"] },
       { id: "evidence", title: "Evidence", components: ["dispute-evidence"] },
-      { id: "submit", title: "Resolution", components: ["resolution-actions"] },
     ],
   },
   {

@@ -77,9 +77,11 @@ export function checkContract(plan: LayoutPlan, registry: ComponentSpec[] = REGI
   const recomputed = hashOf({ ...body, reasons: plan.reasons.map((r) => r.code) });
   add("I6", "Plan is reproducible", recomputed === id, recomputed === id ? `id ${id} matches its contents` : `id ${id} != ${recomputed}`);
 
-  // I7 — reading order is unambiguous: nothing appears twice.
-  const dupes = allPlaced.filter((v, i) => allPlaced.indexOf(v) !== i);
-  add("I7", "Reading order unambiguous", dupes.length === 0, dupes.length === 0 ? `${allPlaced.length} components, each placed once` : `duplicated: ${[...new Set(dupes)].join(", ")}`);
+  // I7 — reading order is unambiguous: nothing appears twice, counting the
+  // always-available row too (a step and the global row once both drew Export).
+  const onScreen = [...allPlaced, ...plan.globals.map((g) => g.id)];
+  const dupes = onScreen.filter((v, i) => onScreen.indexOf(v) !== i);
+  add("I7", "Reading order unambiguous", dupes.length === 0, dupes.length === 0 ? `${onScreen.length} components, each placed once` : `duplicated: ${[...new Set(dupes)].join(", ")}`);
 
   // I8 — landmarks are present for assistive technology.
   const hasLandmarks = plan.a11y.landmarks.includes("main") && plan.a11y.landmarks.includes("nav");

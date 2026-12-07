@@ -4,6 +4,7 @@ import { Button, DataTable, EmptyState, Field, Panel, StatusBadge, controlStyle 
 import { ROWS_PER_DENSITY } from "@/ui/density";
 import { usePayments } from "../store";
 import { dayUTC, money, sinceLabel } from "../lib/format";
+import { openDisputesByDue } from "../lib/analysis";
 import type { ComponentProps } from "./overview";
 
 export function DisputesQueue({ density }: ComponentProps) {
@@ -12,7 +13,8 @@ export function DisputesQueue({ density }: ComponentProps) {
   const selectDispute = usePayments((s) => s.selectDispute);
   if (!data) return null;
 
-  const open = data.disputes.filter((d) => d.status === "open");
+  // Soonest due first, as the caption says (it said so before it was true).
+  const open = openDisputesByDue(data.disputes);
 
   return (
     <Panel title="Disputes" subtitle={`${open.length} open`} morphKey="disputes-queue">

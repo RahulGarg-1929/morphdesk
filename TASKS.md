@@ -41,7 +41,7 @@ Update checkboxes and AGENTS.md "Handoff log" before stopping. Work top to botto
 
 ## Stretch (only if ahead — never at the cost of Day-3 items)
 - [ ] **S3 Voice renderer** (2h) — same `LayoutPlan` spoken as a linear audio guide (Web Speech API). Only if T01–T13 are green on Day 3 morning. Describe honestly: a second renderer over one plan, not an AR/VR product.
-- [x] **S1 Second domain** `claims-intake` (3h) — proves "new domain = new registry". *Done 2026-12-07 (branch, PR not merged): `/claims`, 8 components, 2 intents (overview, triage a new claim), seeded synthetic claims, 4 fixed risk rules. Shared code changed once to take a domain (`lib/domain.ts`); planner rules and contract untouched; payments plan ids and fuzz result unchanged. Claims fuzz 2500/0. Axe, reflow, keyboard and glued-text checks cover /claims.*
+- [x] **S1 Second domain** `claims-intake` (3h) — proves "new domain = new registry". *Done 2026-12-07 (merged to main the same day): `/claims`, 8 components, 2 intents (overview, triage a new claim), seeded synthetic claims, 4 fixed risk rules. Shared code changed once to take a domain (`lib/domain.ts`); planner rules and contract untouched; payments plan ids and fuzz result unchanged. Claims fuzz 2500/0. Axe, reflow, keyboard and glued-text checks cover /claims.*
 - [ ] **S2 Command palette (Ctrl+K)** (1h) — fast intent entry, keyboard-first.
 
 ## Cut order if behind

@@ -5,7 +5,7 @@ import { COMPONENTS, REGISTRY } from "./registry";
 import { DEFAULT_INTENT, INTENTS } from "./intents";
 import { usePayments } from "./store";
 import { useMemo } from "react";
-import { failureBreakdown, relatedFailures } from "./lib/analysis";
+import { dominantFailurePattern, failureBreakdown, openDisputesByDue, relatedFailures } from "./lib/analysis";
 import { failureLabel, percent } from "./lib/format";
 
 function usePaymentsData() {
@@ -32,6 +32,25 @@ function usePaymentsStepNotes(): Record<string, string> {
   }, [data, selectedTxId]);
 }
 
+/**
+ * Asking to investigate opens the newest failure of the main pattern, and
+ * asking to respond to a dispute opens the one due soonest, so Root cause,
+ * Related events, Resolution and Evidence are never empty on arrival. The
+ * pattern callout in step 1 says which failure is open; any row switches it.
+ */
+function startPaymentsTask(intentId: string): void {
+  const s = usePayments.getState();
+  if (!s.data) return;
+  if (intentId === "investigate_failures" && !s.selectedTxId) {
+    const pattern = dominantFailurePattern(s.data.transactions);
+    if (pattern) void s.selectTx(pattern.latestId);
+  }
+  if (intentId === "handle_dispute" && !s.selectedDisputeId) {
+    const next = openDisputesByDue(s.data.disputes)[0];
+    if (next) s.selectDispute(next.id);
+  }
+}
+
 /** Everything the shared console needs to run this domain. */
 export const PAYMENTS_DOMAIN: Domain = {
   id: "payments-ops",
@@ -51,5 +70,6 @@ export const PAYMENTS_DOMAIN: Domain = {
   placeholder: "Investigate today's failed transactions",
   useData: usePaymentsData,
   useStepNotes: usePaymentsStepNotes,
+  startTask: startPaymentsTask,
   tour: { investigate: { id: "investigate_failures", text: "Investigate today's failed transactions" } },
 };

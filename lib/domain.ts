@@ -62,6 +62,14 @@ export interface Domain extends DomainModel {
    * was found. Optional; a hook so it can read the domain's own store.
    */
   useStepNotes?: () => Record<string, string>;
+  /**
+   * Called when the viewer asks for a task, just before the new layout renders.
+   * A domain may open the obvious first item (the newest failure of the main
+   * pattern, the dispute due soonest, the claim waiting longest), so the later
+   * steps show something the moment they are opened. It changes what panels
+   * show, never the layout, and it leaves an item the viewer already chose.
+   */
+  startTask?: (intentId: IntentId) => void;
   /** Optional link to another console, shown after the content. */
   crossLink?: { href: string; label: string };
 }

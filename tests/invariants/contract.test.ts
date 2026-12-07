@@ -96,6 +96,25 @@ describe("Morph Contract — catches real breakage", () => {
     expect(r.checks.find((c) => c.id === "I7")?.ok).toBe(false);
   });
 
+  it("fails I7 when a step and the always-available row both show a component", () => {
+    const r = broken((p) => {
+      p.stages[0].components.push({ ...p.globals[0] });
+      return p;
+    });
+    expect(r.checks.find((c) => c.id === "I7")?.ok).toBe(false);
+  });
+
+  // Found Dec 8: reconciling put Export in its last step and in the global row.
+  it("reconcile shows Export once, in its step, on every device", () => {
+    for (const context of [desktop, phone, ctx({ keyboardOnly: true }), ctx({ behavior: { rageClicks: 0, misTaps: 0, dwellMsOnStep: 0, backtracks: 4 } })]) {
+      const plan = buildPlan({ intent: intentOf("reconcile_settlement"), context });
+      const inSteps = plan.stages.flatMap((s) => [...s.components, ...(s.context ?? [])].map((c) => c.id));
+      expect(inSteps.filter((id) => id === "quick-export")).toHaveLength(1);
+      expect(plan.globals.map((g) => g.id)).not.toContain("quick-export");
+      expect(checkContract(plan).ok).toBe(true);
+    }
+  });
+
   it("fails I11 when a component vanishes instead of going to the drawer", () => {
     const r = broken((p) => {
       p.drawer = [];
