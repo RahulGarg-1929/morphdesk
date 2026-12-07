@@ -15,7 +15,7 @@ Fields below mirror the Official Rules §Project Submission. Never claim anythin
 - **Known limitations (also in README):** needs inference uses heuristics, not clinical or user-study validation · behaviour detectors not wired to the live page · automated testing in Chromium only; screen reader: <fill after the NVDA pass> · synthetic data · benchmarks are simulated proxy metrics, and the baseline wins on clicks/taps.
 
 ## 60-second judge path (in README, and built into the app as the "60-second tour" button)
-1. Open live URL (no login), press **60-second tour**. 2. **Ask: investigate failures** → 4-step split view, badge 11/11. 3. **Simulate a phone** → suggestion banner with reasons → **Switch layout**. 4. **Show why** → tree diff; **Why not?** → Show a hidden panel. 5. **Undo**. 6. **Open the benchmark** (`/bench`).
+1. Open live URL (no login), press **60-second tour**. 2. **Ask: investigate failures** → 4-step split view, badge 11/11. 3. **Simulate a phone** (on a real phone: **Simulate a wide screen**) → suggestion banner with reasons → **Switch layout**. 4. **Show why** → tree diff; **Why not?** → Show a hidden panel. 5. **Undo**. 6. **Open the benchmark** (`/bench`).
 
 ## Demo video script (≈3:00)
 - 0:00–0:15 Hook: the 20-widget dashboard; "what an on-call engineer on a phone sees at 3 am."
