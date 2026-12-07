@@ -845,14 +845,21 @@ details[open] > summary.mdk-summary::before {
   }
 }
 
-/* Cards: frosted, with a bright top edge like a pane of glass. */
+/* Cards: frosted, with a bright top edge like a pane of glass. Only the
+   layers that sit directly on the colour field blur it (header, nav, step
+   trays, pop-overs); a card inside a tray is already over frosted glass, and a
+   second blur there costs frame time (it tripled the time a layout change
+   took to start) for no visible difference. */
 :root[data-look="glass"] .mdk-panel,
 :root[data-look="glass"] .mdk-raised {
   background: var(--glass-card) !important;
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-edge) !important;
   border-radius: 16px !important;
+}
+:root[data-look="glass"] .mdk-raised,
+:root[data-look="glass"] aside > [data-morph-host] .mdk-panel {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 /* The header becomes a floating glass card. Not sticky: it is tall enough

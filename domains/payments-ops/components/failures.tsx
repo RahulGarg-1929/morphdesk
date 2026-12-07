@@ -69,7 +69,7 @@ function PatternCallout({ pattern }: { pattern: FailurePattern }) {
         borderInlineStartColor: "var(--status-critical)",
       }}
     >
-      <div className="min-w-0 flex-1" style={{ minWidth: "16rem" }}>
+      <div className="min-w-0 flex-1" style={{ minWidth: "min(16rem, 100%)" }}>
         <p
           className="font-semibold uppercase"
           style={{ fontSize: "calc(var(--fs-small) * 0.9)", letterSpacing: "0.05em", color: "var(--status-critical-ink)" }}

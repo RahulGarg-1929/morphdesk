@@ -95,7 +95,7 @@ function Step({ n, action, children }: { n: number; action?: ReactNode; children
         {n}.
       </span>
       {action ? <span className="shrink-0">{action}</span> : null}
-      <span className="min-w-0 flex-1" style={{ minWidth: "14rem", color: "var(--text-secondary)" }}>
+      <span className="min-w-0 flex-1" style={{ minWidth: "min(14rem, 100%)", color: "var(--text-secondary)" }}>
         {children}
       </span>
     </li>
