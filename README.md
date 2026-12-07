@@ -1,7 +1,7 @@
 # MorphDesk
 
 [![CI](https://github.com/RahulGarg-1929/morphdesk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RahulGarg-1929/morphdesk/actions/workflows/ci.yml)
-[![Live demo](https://img.shields.io/badge/live_demo-morphdesk.vercel.app-0f766e)](https://morphdesk.vercel.app)
+[![Live demo](https://img.shields.io/badge/live%20demo-morphdesk.vercel.app-0f766e?logo=vercel)](https://morphdesk.vercel.app)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2563eb)](LICENSE)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-111111)
